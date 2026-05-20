@@ -7,3 +7,4 @@ PyAudio>=0.2.13
 pygame>=2.5.0
 numpy>=1.24.0
 python-dotenv >=1.2.1
+streamlit>=1.35.0

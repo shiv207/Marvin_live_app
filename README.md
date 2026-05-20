@@ -8,7 +8,7 @@ AI-powered natural language interface for the Sesame robot using Google Gemini a
 
 - Python 3.7+
 - Sesame robot on same network
-- Google Gemini API key from [ai.google.dev](https://aistudio.google.com/app/apikey) or self hosted LLM model
+- Google Gemini API key from [ai.google.dev](https://aistudio.google.com/app/apikey)
 
 ### Installation
 
@@ -21,28 +21,20 @@ pip install -r requirements.txt
 Option 1 - Environment variables:
 
 ```powershell
-$env:SESAME_LOCAL=true
 # To test without Sesame you can set SESAME_ROBOT_IP to 'mock'
 $env:SESAME_ROBOT_IP="192.168.1.100"
 $env:GEMINI_API_KEY="your_key_here"
-# Use localhost if hosted LLM is on same PC, or IP (e.g. 192.168.1.50) if on a different server
-$env:LOCAL_LLM_URL="http://localhost:11434/v1"
-$env:LOCAL_LLM_MODEL="granite4"
 ```
 
 Option 2 - `.env` file:
 
 ```
-SESAME_LOCAL=true
 SESAME_ROBOT_IP=192.168.1.100
 GEMINI_API_KEY=your_key_here
 VOICE_ENABLED=true
 TTS_ENGINE=pyttsx3
 WAKE_WORD=hey sesame
 WAKE_WORD_MODE=false
-# Use localhost if AI is on same PC, or IP (e.g. 192.168.1.50) if on a different server
-LOCAL_LLM_URL="http://localhost:11434/v1"
-LOCAL_LLM_MODEL="granite4"
 ```
 
 ## Usage
@@ -53,10 +45,10 @@ LOCAL_LLM_MODEL="granite4"
 python sesame_companion.py
 ```
 
-### GUI Mode
+### GUI Mode (Streamlit)
 
 ```powershell
-python sesame_gui.py
+streamlit run sesame_gui.py
 ```
 
 ## Features
