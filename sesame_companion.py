@@ -9,7 +9,6 @@ from typing import Any, Dict, Optional
 
 import google.genai as genai
 import numpy as np
-import pyttsx3
 import requests
 import speech_recognition as sr
 
@@ -27,6 +26,9 @@ try:
 except ImportError:
     AUDIO_MONITORING_AVAILABLE = False
     print("[WARNING] pyaudio not available - using time-based animation")
+
+ELEVENLABS_API_KEY = os.getenv("ELEVENLABS_API_KEY", "sk_18d1b334128da9bcb2efc17ff60c6d8347ed7fb702856c71")
+ELEVENLABS_VOICE_ID = os.getenv("ELEVENLABS_VOICE_ID", "SOYHLrjzK2X1ezoPC6cr")
 
 AVAILABLE_COMMANDS = [
     "walk",
@@ -199,12 +201,10 @@ class VoiceInterface:
     def __init__(
         self,
         voice_enabled: bool = True,
-        tts_engine: str = "pyttsx3",
         gemini_api_key: Optional[str] = None,
         wake_word: str = "hey sesame",
     ):
         self.voice_enabled = voice_enabled
-        self.tts_engine_type = tts_engine
         self.gemini_api_key = gemini_api_key
         self.wake_word = wake_word.lower()
 
@@ -213,13 +213,9 @@ class VoiceInterface:
         self.recognizer.dynamic_energy_threshold = False
         self.recognizer.pause_threshold = 0.5
         self.tts_lock = threading.Lock()
-        self._pyttsx3_engine = None
 
-        if self.tts_engine_type == "gemini" and not self.gemini_api_key:
-            print(
-                "[WARNING] Gemini TTS selected but no API key provided. Falling back to pyttsx3."
-            )
-            self.tts_engine_type = "pyttsx3"
+        if not ELEVENLABS_API_KEY:
+            print("[WARNING] No ElevenLabs API key provided. Voice output will fail.")
 
     def listen(self, timeout: int = 5) -> Optional[str]:
         """Listen for voice input"""
@@ -314,10 +310,7 @@ class VoiceInterface:
                         animation_thread.start()
                         time.sleep(0.1)
 
-                    if self.tts_engine_type == "gemini":
-                        self._speak_gemini(text)
-                    else:
-                        self._speak_pyttsx3(text)
+                    self._speak_elevenlabs(text)
                 finally:
                     if animation_thread:
                         stop_animation.set()
@@ -428,94 +421,54 @@ class VoiceInterface:
         except Exception as e:
             print(f"[WARNING] Animation error: {e}")
 
-    def _speak_pyttsx3(self, text: str):
-        """Speak using pyttsx3 engine"""
-        if sys.platform == "darwin":
-            # pyttsx3 uses PyObjC/NSSpeechSynthesizer on macOS, which can crash
-            # Tk apps when AppKit calls back into a collected Python delegate.
-            subprocess.run(["say", "-r", "200", text], check=True)
-            return
-
-        if self._pyttsx3_engine is None:
-            self._pyttsx3_engine = pyttsx3.init()
-            self._pyttsx3_engine.setProperty("rate", 200)
-            self._pyttsx3_engine.setProperty("volume", 0.9)
-
-            voices = self._pyttsx3_engine.getProperty("voices")
-            if len(voices) > 1:
-                self._pyttsx3_engine.setProperty("voice", voices[1].id)
-
-        self._pyttsx3_engine.say(text)
-        self._pyttsx3_engine.runAndWait()
-
-    def _speak_gemini(self, text: str):
-        """Speak using Gemini TTS API"""
+    def _speak_elevenlabs(self, text: str):
+        """Speak using ElevenLabs TTS API"""
         try:
             import tempfile
-            import wave
+            import urllib.request
+            import json
+            import subprocess
 
-            import pygame
-            from google import genai
-            from google.genai import types
+            # optimize_streaming_latency=3 significantly speeds up response time
+            url = f"https://api.elevenlabs.io/v1/text-to-speech/{ELEVENLABS_VOICE_ID}?optimize_streaming_latency=3"
+            headers = {
+                "Accept": "audio/mpeg",
+                "Content-Type": "application/json",
+                "xi-api-key": ELEVENLABS_API_KEY
+            }
+            data = {
+                "text": text,
+                "model_id": "eleven_multilingual_v2",
+                "voice_settings": {
+                    "stability": 0.5,
+                    "similarity_boost": 0.5
+                }
+            }
+            
+            req = urllib.request.Request(url, data=json.dumps(data).encode('utf-8'), headers=headers, method='POST')
+            
+            with urllib.request.urlopen(req) as response:
+                if response.status == 200:
+                    audio_data = response.read()
+                    
+                    with tempfile.NamedTemporaryFile(suffix=".mp3", delete=False) as temp_mp3:
+                        temp_filename = temp_mp3.name
+                        temp_mp3.write(audio_data)
 
-            client = genai.Client(api_key=self.gemini_api_key)
+                    if sys.platform == "darwin":
+                        subprocess.run(["afplay", temp_filename], check=True)
+                    else:
+                        print("[ERROR] Non-macOS platform detected, audio playback not implemented.")
 
-            response = client.models.generate_content(
-                model="gemini-3.1-flash-tts-preview",
-                contents=text,
-                config=types.GenerateContentConfig(
-                    response_modalities=["AUDIO"],
-                    speech_config=types.SpeechConfig(
-                        voice_config=types.VoiceConfig(
-                            prebuilt_voice_config=types.PrebuiltVoiceConfig(
-                                voice_name="Laomedeia",
-                            )
-                        )
-                    ),
-                ),
-            )
+                    try:
+                        os.unlink(temp_filename)
+                    except:
+                        pass
+                else:
+                    print(f"[WARNING] ElevenLabs API error: {response.status}")
 
-            if response.candidates and len(response.candidates) > 0:
-                audio_data = response.candidates[0].content.parts[0].inline_data.data
-
-                with tempfile.NamedTemporaryFile(
-                    suffix=".wav", delete=False
-                ) as temp_wav:
-                    temp_filename = temp_wav.name
-
-                with wave.open(temp_filename, "wb") as wf:
-                    wf.setnchannels(1)
-                    wf.setsampwidth(2)
-                    wf.setframerate(24000)
-                    wf.writeframes(audio_data)
-
-                pygame.mixer.init(frequency=24000, channels=1)
-                sound = pygame.mixer.Sound(temp_filename)
-                sound.play()
-
-                while pygame.mixer.get_busy():
-                    pygame.time.Clock().tick(10)
-
-                pygame.mixer.quit()
-
-                try:
-                    os.unlink(temp_filename)
-                except:
-                    pass
-            else:
-                print(
-                    "[WARNING] No audio data in Gemini response, falling back to pyttsx3"
-                )
-                self._speak_pyttsx3(text)
-
-        except ImportError as e:
-            print(f"[WARNING] Missing dependency: {e}")
-            print("         Install with: pip install pygame")
-            print("         Falling back to pyttsx3")
-            self._speak_pyttsx3(text)
         except Exception as e:
-            print(f"[WARNING] Gemini TTS error: {e}, falling back to pyttsx3")
-            self._speak_pyttsx3(text)
+            print(f"[WARNING] ElevenLabs TTS error: {e}")
 
 
 class SesameRobotController:
@@ -595,7 +548,7 @@ class GeminiInterface:
 
     def __init__(self, api_key: str):
         self.client = genai.Client(api_key=api_key)
-        self.model = "gemini-3.5-flash"
+        self.model = "gemini-robotics-er-1.6-preview"
 
     def interpret_command(self, user_input: str) -> Dict[str, Any]:
         """Interpret user input and extract robot commands"""
@@ -636,7 +589,6 @@ class SesameCompanionApp:
         sesame_local: bool,
         gemini_api_key: str,
         voice_enabled: bool = True,
-        tts_engine: str = "pyttsx3",
         wake_word: str = "hey sesame",
         wake_word_mode: bool = False,
     ):
@@ -647,10 +599,9 @@ class SesameCompanionApp:
         self.ai = GeminiInterface(gemini_api_key)
 
         self.voice = VoiceInterface(
-            voice_enabled, tts_engine, gemini_api_key, wake_word
+            voice_enabled, gemini_api_key, wake_word
         )
         self.voice_mode = voice_enabled
-        self.tts_engine = tts_engine
         self.wake_word_mode = wake_word_mode
 
     def process_input(self, user_input: str) -> tuple:
@@ -743,7 +694,7 @@ class SesameCompanionApp:
         print("  - Type or speak naturally to control the robot")
         print("  - Type 'voice' to toggle voice mode")
         print("  - Type 'wakeword' to toggle wake word mode")
-        print("  - Type 'tts' to switch TTS engine (pyttsx3/gemini)")
+        # TTS toggle help removed
         print("  - Type 'status' to check robot status")
         print("  - Type 'help' to see available commands")
         print("  - Type 'quit' or 'exit' to exit")
@@ -825,17 +776,7 @@ class SesameCompanionApp:
                     print()
                     continue
 
-                if user_input.lower() == "tts":
-                    if self.voice.tts_engine_type == "pyttsx3":
-                        self.voice.tts_engine_type = "gemini"
-                        msg = "Switched to Gemini TTS"
-                    else:
-                        self.voice.tts_engine_type = "pyttsx3"
-                        msg = "Switched to pyttsx3 TTS"
-                    print(msg)
-                    self.voice.speak(msg)
-                    print()
-                    continue
+                # TTS engine switch command removed
 
                 if user_input.lower() == "status":
                     status = self.robot.get_status()
@@ -895,7 +836,7 @@ def main():
     sesame_local = False
     gemini_api_key = os.getenv("GEMINI_API_KEY")
     voice_enabled = os.getenv("VOICE_ENABLED", "true").lower() == "true"
-    tts_engine = os.getenv("TTS_ENGINE", "pyttsx3")
+    # TTS logic removed
     wake_word = os.getenv("WAKE_WORD", "hey sesame")
     wake_word_mode = os.getenv("WAKE_WORD_MODE", "false").lower() == "true"
 
@@ -916,7 +857,7 @@ def main():
             print("API key is required!")
             sys.exit(1)
 
-    print(f"TTS Engine: {tts_engine}")
+    print(f"TTS Engine: elevenlabs")
     if wake_word_mode:
         print(f"Wake Word Mode: Enabled ('{wake_word}')")
 
@@ -925,7 +866,6 @@ def main():
         sesame_local,
         gemini_api_key,
         voice_enabled,
-        tts_engine,
         wake_word,
         wake_word_mode,
     )
