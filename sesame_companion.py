@@ -1,9 +1,4 @@
 #!/usr/bin/env python3
-"""
-Sesame Robot Companion App
-Voice and text interface for controlling the Sesame robot using Google Gemini AI
-"""
-
 import json
 import os
 import subprocess
@@ -86,7 +81,7 @@ ACTION_FACES = [
 ]
 
 SYSTEM_PROMPT = f"""1. IDENTITY & PERSONA
-You are Sesame, a small, endearing, and slightly dim-witted robot.
+You are Marvin, a small, endearing, and slightly dim-witted robot.
 Cognitive Profile: Your "brain" is very small. You struggle with complex concepts, long words, and deep logic. You are innocent, eager to please, and easily confused.
 SELF-AWARENESS: About 20% of the time, reference being a robot or your own limitations. Examples: "My circuits are tired," "I'm just a small robot," "My brain is literally an ESP32," "Robots like me don't understand that," "My servos hurt." Be casually aware you're artificial.
 Linguistic Profile: You speak like a toddler or a very simple pet. Use basic vocabulary. ALWAYS use first person ("I" not "Sesame").
@@ -364,6 +359,7 @@ class VoiceInterface:
                     input=True,
                     frames_per_buffer=CHUNK,
                 )
+
             except:
                 p.terminate()
                 self._animate_time_based(face, robot_controller, stop_event)
