@@ -1,13 +1,15 @@
-# Sesame Robot Companion App
+# Marvin Companion App
 
-AI-powered natural language interface for the Sesame robot using Google Gemini and PyTTSx3.
+AI-powered natural language interface for Marvin, a small robot companion controlled with Google Gemini, speech input, and local text-to-speech.
+
+Marvin is built on top of the Sesame robot platform and the original companion-app codebase. This repository adapts that work for a Marvin-themed desktop companion experience.
 
 ## Setup
 
 ### Requirements
 
 - Python 3.7+
-- Sesame robot on same network
+- Marvin/Sesame-compatible robot on the same network
 - Google Gemini API key from [ai.google.dev](https://aistudio.google.com/app/apikey)
 
 ### Installation
@@ -21,7 +23,7 @@ pip install -r requirements.txt
 Option 1 - Environment variables:
 
 ```powershell
-# To test without Sesame you can set SESAME_ROBOT_IP to 'mock'
+# To test without the robot you can set SESAME_ROBOT_IP to 'mock'
 $env:SESAME_ROBOT_IP="192.168.1.100"
 $env:GEMINI_API_KEY="your_key_here"
 ```
@@ -45,10 +47,10 @@ WAKE_WORD_MODE=false
 python sesame_companion.py
 ```
 
-### GUI Mode (Streamlit)
+### GUI Mode
 
 ```powershell
-streamlit run sesame_gui.py
+python sesame_gui.py
 ```
 
 ## Features
@@ -67,7 +69,7 @@ streamlit run sesame_gui.py
 ### Voice Control
 
 - Speech recognition via Google Speech API
-- TTS engines: pyttsx3 (local) or Gemini (cloud)
+- TTS engines: pyttsx3/local macOS `say` or Gemini
 - Wake word support: "hey sesame" (configurable)
 - Audio-synced talking animation
 
@@ -85,7 +87,7 @@ streamlit run sesame_gui.py
 **VoiceInterface**
 
 - Speech recognition (Google Speech API)
-- TTS with pyttsx3 or Gemini
+- TTS with pyttsx3, macOS `say`, or Gemini
 - Audio-level based mouth animation (pyaudio)
 - Wake word detection
 
@@ -130,11 +132,20 @@ During TTS, the system switches between base and talk variants based on audio le
 
 ```json
 {
-	"currentCommand": "idle",
-	"currentFace": "happy",
-	"networkConnected": true
+  "currentCommand": "idle",
+  "currentFace": "happy",
+  "networkConnected": true
 }
 ```
+
+## Sources And Credits
+
+- Robot platform: Marvin uses the Sesame robot hardware/API design as its base.
+- Original code: This project started from the Sesame companion-app codebase and has been adapted for Marvin.
+- AI: Gemini API from Google AI Studio powers command interpretation and optional natural TTS.
+- Speech: SpeechRecognition is used for voice input, and pyttsx3/macOS `say` is used for local TTS.
+
+If publishing publicly, replace this section with the exact upstream robot and original-code repository links so attribution is precise.
 
 ## Finding Robot IP
 
@@ -159,7 +170,7 @@ During TTS, the system switches between base and talk variants based on audio le
 
 **TTS not working**
 
-- pyttsx3: Check system TTS engines installed
+- pyttsx3/local macOS `say`: Check system TTS engines installed
 - Gemini TTS: Requires valid API key and `pygame` package
 
 **Wake word not detecting**
