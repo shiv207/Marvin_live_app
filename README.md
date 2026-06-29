@@ -80,6 +80,17 @@ python sesame_gui.py
 - Self-aware of being artificial (~20%)
 - Short, simple responses with comedic timing
 
+### Experimental Prompts
+
+When you have hardware this fun to play around with, why not play around with the prompt too?
+
+The new prompt presets give Marvin a couple of deliberately chaotic personalities:
+
+- **Bihari persona**: Makes Marvin speak with a Bihari/Bhojpuri-flavoured style, regional slang, and plenty of swearing.
+- **Drunkard persona**: Makes Marvin talk and behave like a drunk man on the street, complete with slurred, unpredictable, and rowdy responses.
+
+These prompts are meant for experimentation and comedy. They contain strong language and may generate offensive responses, so use them with that expectation—and have fun with it.
+
 ## Architecture
 
 ### Components
