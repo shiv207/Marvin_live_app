@@ -1,0 +1,873 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Marvin</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg-canvas: #eef0f4;
+    --glass-panel: rgba(255, 255, 255, 0.55);
+    --glass-panel-strong: rgba(255, 255, 255, 0.72);
+    --glass-border: rgba(255, 255, 255, 0.65);
+    --glass-border-soft: rgba(20, 20, 30, 0.08);
+    --input-glass: rgba(255, 255, 255, 0.5);
+    --raised-glass: rgba(255, 255, 255, 0.65);
+    --text-primary: #17181c;
+    --text-secondary: rgba(23, 24, 28, 0.62);
+    --text-tertiary: rgba(23, 24, 28, 0.4);
+    --accent-a: #5ec8ff;
+    --accent-b: #8a7bff;
+    --accent-c: #6ee7c9;
+    --accent-grad: linear-gradient(135deg, var(--accent-a), var(--accent-b) 55%, var(--accent-c));
+    --success: #1fa971;
+    --success-glow: rgba(31, 169, 113, 0.45);
+    --error: #e0384f;
+    --error-glow: rgba(224, 56, 79, 0.45);
+    --user-bubble: rgba(94, 200, 255, 0.22);
+    --user-bubble-border: rgba(94, 200, 255, 0.4);
+    --marvin-bubble: rgba(255, 255, 255, 0.68);
+    --shadow-panel: 0 20px 60px -20px rgba(20, 20, 40, 0.28), 0 1px 0 rgba(255, 255, 255, 0.4) inset;
+    --shadow-btn: 0 8px 20px -8px rgba(20, 20, 40, 0.35);
+    --mono: "SF Mono", ui-monospace, "Menlo", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, sans-serif;
+    --display: -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg-canvas: #0c0d10;
+      --glass-panel: rgba(30, 31, 38, 0.55);
+      --glass-panel-strong: rgba(34, 35, 42, 0.72);
+      --glass-border: rgba(255, 255, 255, 0.12);
+      --glass-border-soft: rgba(255, 255, 255, 0.08);
+      --input-glass: rgba(20, 21, 26, 0.55);
+      --raised-glass: rgba(255, 255, 255, 0.08);
+      --text-primary: #f5f6fa;
+      --text-secondary: rgba(245, 246, 250, 0.64);
+      --text-tertiary: rgba(245, 246, 250, 0.4);
+      --user-bubble: rgba(94, 200, 255, 0.16);
+      --user-bubble-border: rgba(94, 200, 255, 0.32);
+      --marvin-bubble: rgba(255, 255, 255, 0.06);
+      --shadow-panel: 0 20px 60px -20px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(255, 255, 255, 0.06) inset;
+      --shadow-btn: 0 8px 20px -8px rgba(0, 0, 0, 0.6);
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+    user-select: none;
+  }
+  input, textarea { user-select: text; }
+
+  ::-webkit-scrollbar { width: 9px; height: 9px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(120, 120, 140, 0.35);
+    border-radius: 8px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(120, 120, 140, 0.55); background-clip: content-box; }
+
+  /* ---------- ambient background ---------- */
+  .bg-aurora {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    z-index: 0;
+    pointer-events: none;
+  }
+  .blob {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(70px);
+    opacity: 0.35;
+    will-change: transform;
+  }
+  .blob-a {
+    width: 46vw; height: 46vw;
+    left: -12vw; top: -16vw;
+    background: radial-gradient(circle at 30% 30%, var(--accent-a), transparent 70%);
+    animation: drift-a 26s ease-in-out infinite;
+  }
+  .blob-b {
+    width: 40vw; height: 40vw;
+    right: -10vw; top: 6vw;
+    background: radial-gradient(circle at 60% 40%, var(--accent-b), transparent 70%);
+    animation: drift-b 32s ease-in-out infinite;
+  }
+  .blob-c {
+    width: 38vw; height: 38vw;
+    left: 20vw; bottom: -18vw;
+    background: radial-gradient(circle at 50% 50%, var(--accent-c), transparent 70%);
+    animation: drift-c 30s ease-in-out infinite;
+  }
+  @keyframes drift-a {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    50% { transform: translate(4vw, 3vw) scale(1.08); }
+  }
+  @keyframes drift-b {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    50% { transform: translate(-5vw, 4vw) scale(1.05); }
+  }
+  @keyframes drift-c {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    50% { transform: translate(3vw, -4vw) scale(1.1); }
+  }
+
+  /* ---------- app shell ---------- */
+  .app {
+    position: relative;
+    z-index: 1;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    padding: 18px 22px 22px;
+    -webkit-app-region: drag;
+  }
+  .app button, .app input, .app label { -webkit-app-region: no-drag; }
+
+  .topbar {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: 4px 6px 14px;
+    flex-shrink: 0;
+  }
+  .wordmark { display: flex; align-items: center; gap: 12px; }
+  .logo-orb {
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    background: var(--accent-grad);
+    box-shadow: 0 0 0 1px var(--glass-border-soft), 0 6px 16px -6px rgba(94, 200, 255, 0.6);
+    position: relative;
+    flex-shrink: 0;
+    animation: orb-breathe 4.5s ease-in-out infinite;
+  }
+  .logo-orb::after {
+    content: "";
+    position: absolute; inset: 4px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, rgba(255,255,255,0.85), transparent 60%);
+  }
+  @keyframes orb-breathe {
+    0%, 100% { transform: scale(1); filter: brightness(1); }
+    50% { transform: scale(1.08); filter: brightness(1.12); }
+  }
+  .wordmark-text h1 {
+    margin: 0;
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 22px;
+    letter-spacing: 0.04em;
+  }
+  .wordmark-text p {
+    margin: 2px 0 0;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--text-tertiary);
+    letter-spacing: 0.02em;
+  }
+
+  .status-chip-group { display: flex; gap: 8px; }
+  .status-chip {
+    display: flex; align-items: center; gap: 7px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    background: var(--glass-panel);
+    border: 1px solid var(--glass-border-soft);
+    backdrop-filter: blur(20px) saturate(160%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+  .status-chip.mono { font-family: var(--mono); }
+  .dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--text-tertiary);
+    transition: background 0.25s ease, box-shadow 0.25s ease;
+  }
+  .dot.online { background: var(--success); box-shadow: 0 0 0 3px var(--success-glow); }
+  .dot.offline { background: var(--error); box-shadow: 0 0 0 3px var(--error-glow); }
+  .dot.pending { background: #d9a441; box-shadow: 0 0 0 3px rgba(217, 164, 65, 0.4); animation: pulse-dot 1.4s ease-in-out infinite; }
+  @keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+  /* ---------- layout ---------- */
+  .layout {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 300px;
+    gap: 16px;
+    min-height: 0;
+  }
+  @media (max-width: 860px) {
+    .layout { grid-template-columns: 1fr; }
+    .control-panel { display: none; }
+  }
+
+  .panel {
+    background: var(--glass-panel);
+    border: 1px solid var(--glass-border-soft);
+    border-radius: 22px;
+    backdrop-filter: blur(36px) saturate(180%);
+    -webkit-backdrop-filter: blur(36px) saturate(180%);
+    box-shadow: var(--shadow-panel);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  /* ---------- chat panel ---------- */
+  .chat-panel { overflow: hidden; }
+  .panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 18px 20px 12px;
+    flex-shrink: 0;
+  }
+  .readout {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    line-height: 1.5;
+    color: var(--text-secondary);
+    white-space: pre;
+  }
+  .quick-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+
+  .chat-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 6px 20px;
+    position: relative;
+    scroll-behavior: smooth;
+  }
+
+  .empty-state {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    text-align: center;
+    transition: opacity 0.3s ease;
+  }
+  .empty-state.hidden { opacity: 0; pointer-events: none; }
+  .pulse-orb {
+    width: 46px; height: 46px;
+    border-radius: 50%;
+    background: var(--accent-grad);
+    animation: orb-pulse 2.6s ease-in-out infinite;
+    box-shadow: 0 10px 30px -8px rgba(94, 200, 255, 0.5);
+  }
+  .pulse-orb.big { width: 64px; height: 64px; }
+  @keyframes orb-pulse {
+    0%, 100% { transform: scale(1); opacity: 0.9; }
+    50% { transform: scale(1.16); opacity: 1; }
+  }
+  .empty-title { margin: 0; font-size: 15px; font-weight: 600; color: var(--text-primary); }
+  .empty-sub { margin: 0; font-size: 12px; color: var(--text-tertiary); }
+
+  .messages { display: flex; flex-direction: column; gap: 10px; padding: 8px 0 12px; }
+
+  .msg-row { display: flex; flex-direction: column; max-width: 78%; animation: msg-in 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+  @keyframes msg-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  .msg-row.user { align-self: flex-end; align-items: flex-end; }
+  .msg-row.marvin { align-self: flex-start; align-items: flex-start; }
+  .msg-meta { font-family: var(--mono); font-size: 9.5px; color: var(--text-tertiary); margin-bottom: 3px; padding: 0 4px; }
+  .msg-bubble {
+    padding: 10px 14px;
+    border-radius: 16px;
+    font-size: 13px;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .msg-row.user .msg-bubble {
+    background: var(--user-bubble);
+    border: 1px solid var(--user-bubble-border);
+    border-bottom-right-radius: 5px;
+  }
+  .msg-row.marvin .msg-bubble {
+    background: var(--marvin-bubble);
+    border: 1px solid var(--glass-border-soft);
+    border-bottom-left-radius: 5px;
+  }
+  .msg-row.system, .msg-row.error, .msg-row.success {
+    align-self: center;
+    max-width: 90%;
+  }
+  .msg-row.system .msg-bubble, .msg-row.error .msg-bubble, .msg-row.success .msg-bubble {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: var(--raised-glass);
+    border: 1px solid var(--glass-border-soft);
+    color: var(--text-tertiary);
+  }
+  .msg-row.error .msg-bubble { color: var(--error); border-color: rgba(224, 56, 79, 0.3); }
+  .msg-row.success .msg-bubble { color: var(--success); border-color: rgba(31, 169, 113, 0.3); }
+
+  .thinking-dots { display: inline-flex; gap: 3px; align-items: center; padding: 2px 0; }
+  .thinking-dots span {
+    width: 5px; height: 5px; border-radius: 50%;
+    background: currentColor; opacity: 0.5;
+    animation: think-bounce 1.1s ease-in-out infinite;
+  }
+  .thinking-dots span:nth-child(2) { animation-delay: 0.15s; }
+  .thinking-dots span:nth-child(3) { animation-delay: 0.3s; }
+  @keyframes think-bounce { 0%, 60%, 100% { transform: translateY(0); opacity: 0.4; } 30% { transform: translateY(-3px); opacity: 1; } }
+
+  /* ---------- input bar ---------- */
+  .input-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 20px 18px;
+    flex-shrink: 0;
+  }
+  .input-shell { flex: 1; }
+  #messageInput {
+    width: 100%;
+    padding: 12px 16px;
+    border-radius: 14px;
+    border: 1px solid var(--glass-border-soft);
+    background: var(--input-glass);
+    color: var(--text-primary);
+    font-family: var(--sans);
+    font-size: 13px;
+    outline: none;
+    transition: box-shadow 0.18s ease, border-color 0.18s ease;
+  }
+  #messageInput::placeholder { color: var(--text-tertiary); }
+  #messageInput:focus {
+    border-color: var(--accent-a);
+    box-shadow: 0 0 0 3px rgba(94, 200, 255, 0.22);
+  }
+
+  .pill-btn {
+    font-family: var(--sans);
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid var(--glass-border-soft);
+    background: var(--raised-glass);
+    color: var(--text-primary);
+    border-radius: 999px;
+    padding: 11px 16px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s ease, background 0.18s ease;
+    white-space: nowrap;
+  }
+  .pill-btn:hover { transform: translateY(-1px); box-shadow: var(--shadow-btn); }
+  .pill-btn:active { transform: translateY(0) scale(0.96); }
+  .pill-btn.compact { padding: 6px 12px; font-size: 11px; font-weight: 500; }
+  .pill-btn.full-width { width: 100%; margin: 10px 0 4px; }
+
+  .send-btn {
+    background: var(--accent-grad);
+    color: #0b1220;
+    border: none;
+    min-width: 76px;
+  }
+  .send-btn:disabled { opacity: 0.55; cursor: default; transform: none; box-shadow: none; }
+
+  .mic-btn { width: 42px; height: 42px; padding: 0; border-radius: 50%; }
+  .mic-btn svg { width: 16px; height: 16px; fill: currentColor; }
+  .mic-btn.listening {
+    background: var(--error);
+    color: #fff;
+    border-color: transparent;
+    animation: mic-pulse 1.2s ease-in-out infinite;
+  }
+  @keyframes mic-pulse {
+    0%, 100% { box-shadow: 0 0 0 0 var(--error-glow); }
+    50% { box-shadow: 0 0 0 8px transparent; }
+  }
+
+  /* ---------- control panel ---------- */
+  .control-panel { overflow: hidden; }
+  .control-scroll { overflow-y: auto; padding: 20px 20px 22px; flex: 1; }
+  .control-scroll h2 {
+    margin: 0;
+    font-family: var(--display);
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .control-sub { margin: 3px 0 18px; font-family: var(--mono); font-size: 9.5px; color: var(--text-tertiary); }
+
+  .toggle-row { display: flex; align-items: center; gap: 10px; padding: 7px 0; }
+  .toggle-label { font-size: 12px; color: var(--text-secondary); }
+  .toggle { position: relative; display: inline-block; }
+  .toggle input { position: absolute; opacity: 0; width: 0; height: 0; }
+  .track {
+    display: block;
+    width: 36px; height: 21px;
+    border-radius: 999px;
+    background: var(--raised-glass);
+    border: 1px solid var(--glass-border-soft);
+    position: relative;
+    transition: background 0.2s ease;
+    cursor: pointer;
+  }
+  .thumb {
+    position: absolute;
+    top: 2px; left: 2px;
+    width: 15px; height: 15px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+    transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .toggle input:checked + .track { background: var(--accent-grad); }
+  .toggle input:checked + .track .thumb { transform: translateX(15px); }
+
+  .section-label {
+    font-family: var(--mono);
+    font-size: 9.5px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-tertiary);
+    margin: 18px 0 8px;
+  }
+  .info-card {
+    background: var(--input-glass);
+    border: 1px solid var(--glass-border-soft);
+    border-radius: 14px;
+    padding: 10px 12px;
+  }
+  .info-row { display: flex; justify-content: space-between; padding: 4px 0; font-family: var(--mono); font-size: 10.5px; }
+  .info-row span:first-child { color: var(--text-tertiary); }
+  .info-row span:last-child { color: var(--text-primary); }
+
+  .command-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+  .cmd-chip {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: var(--input-glass);
+    border: 1px solid var(--glass-border-soft);
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.18s ease, color 0.18s ease;
+  }
+  .cmd-chip:hover { transform: translateY(-1px); background: var(--raised-glass); color: var(--text-primary); }
+  .cmd-chip:active { transform: translateY(0) scale(0.94); }
+
+  /* ---------- boot overlay ---------- */
+  .boot-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg-canvas);
+    transition: opacity 0.45s ease;
+  }
+  .boot-overlay.hidden { opacity: 0; pointer-events: none; }
+  .boot-card { display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; max-width: 320px; padding: 0 20px; }
+  .boot-text { font-size: 11px; color: var(--text-secondary); }
+  .boot-error { font-size: 11px; color: var(--error); margin-top: -6px; line-height: 1.5; }
+</style>
+</head>
+<body>
+
+  <div class="bg-aurora" aria-hidden="true">
+    <span class="blob blob-a"></span>
+    <span class="blob blob-b"></span>
+    <span class="blob blob-c"></span>
+  </div>
+
+  <div class="app">
+    <header class="topbar">
+      <div class="wordmark">
+        <span class="logo-orb" id="logoOrb"></span>
+        <div class="wordmark-text">
+          <h1>MARVIN</h1>
+          <p>a quiet command center for your robot</p>
+        </div>
+      </div>
+      <div class="status-chip-group">
+        <div class="status-chip">
+          <span class="dot pending" id="connectionDot"></span>
+          <span id="connectionLabel">connecting&hellip;</span>
+        </div>
+        <div class="status-chip mono" id="robotStateChip">idle</div>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="panel chat-panel">
+        <div class="panel-header">
+          <div class="readout mono" id="readout">MARVIN LIVE
+status: booting
+mode: companion</div>
+          <div class="quick-actions" id="quickActions"></div>
+        </div>
+
+        <div class="chat-scroll" id="chatScroll">
+          <div class="empty-state" id="emptyState">
+            <div class="pulse-orb"></div>
+            <p class="empty-title">Marvin is listening.</p>
+            <p class="empty-sub">Type a message, or press the mic to speak.</p>
+          </div>
+          <div class="messages" id="messages"></div>
+        </div>
+
+        <div class="input-bar">
+          <div class="input-shell">
+            <input id="messageInput" type="text" placeholder="ask marvin to wave, dance, or speak" autocomplete="off" spellcheck="false" />
+          </div>
+          <button class="pill-btn mic-btn" id="micBtn" title="Toggle voice input (&#8984;M)">
+            <svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2z"/></svg>
+          </button>
+          <button class="pill-btn send-btn" id="sendBtn" title="Send (Enter)">send</button>
+        </div>
+      </section>
+
+      <aside class="panel control-panel">
+        <div class="control-scroll">
+          <h2>control</h2>
+          <p class="control-sub">robot state, voice, and motion</p>
+
+          <div class="toggle-row">
+            <label class="toggle">
+              <input type="checkbox" id="voiceToggle" checked />
+              <span class="track"><span class="thumb"></span></span>
+            </label>
+            <span class="toggle-label">voice mode</span>
+          </div>
+          <div class="toggle-row">
+            <label class="toggle">
+              <input type="checkbox" id="wakeToggle" />
+              <span class="track"><span class="thumb"></span></span>
+            </label>
+            <span class="toggle-label" id="wakeToggleLabel">wake word</span>
+          </div>
+
+          <div class="section-label">robot</div>
+          <div class="info-card">
+            <div class="info-row"><span>ip</span><span id="infoIp">&ndash;</span></div>
+            <div class="info-row"><span>face</span><span id="infoFace">unknown</span></div>
+            <div class="info-row"><span>cmd</span><span id="infoCmd">none</span></div>
+          </div>
+          <button class="pill-btn full-width" id="refreshBtn">refresh status</button>
+
+          <div class="section-label">commands</div>
+          <div class="command-grid" id="commandGrid"></div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <div class="boot-overlay" id="bootOverlay">
+    <div class="boot-card">
+      <div class="pulse-orb big"></div>
+      <p class="mono boot-text" id="bootText">booting companion core&hellip;</p>
+    </div>
+  </div>
+
+<script>
+(function () {
+  "use strict";
+
+  const QUICK_COMMANDS = ["wave", "dance", "bow", "rest", "stop"];
+
+  const els = {
+    connectionDot: document.getElementById("connectionDot"),
+    connectionLabel: document.getElementById("connectionLabel"),
+    robotStateChip: document.getElementById("robotStateChip"),
+    readout: document.getElementById("readout"),
+    quickActions: document.getElementById("quickActions"),
+    chatScroll: document.getElementById("chatScroll"),
+    emptyState: document.getElementById("emptyState"),
+    messages: document.getElementById("messages"),
+    messageInput: document.getElementById("messageInput"),
+    micBtn: document.getElementById("micBtn"),
+    sendBtn: document.getElementById("sendBtn"),
+    voiceToggle: document.getElementById("voiceToggle"),
+    wakeToggle: document.getElementById("wakeToggle"),
+    wakeToggleLabel: document.getElementById("wakeToggleLabel"),
+    infoIp: document.getElementById("infoIp"),
+    infoFace: document.getElementById("infoFace"),
+    infoCmd: document.getElementById("infoCmd"),
+    refreshBtn: document.getElementById("refreshBtn"),
+    commandGrid: document.getElementById("commandGrid"),
+    bootOverlay: document.getElementById("bootOverlay"),
+    bootText: document.getElementById("bootText"),
+  };
+
+  const state = { ready: false, isListening: false, isSending: false, wakeWord: "hey sesame" };
+
+  function api() {
+    return window.pywebview && window.pywebview.api;
+  }
+
+  function timeNow() {
+    const d = new Date();
+    return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+  }
+
+  function addMessage(kind, text) {
+    els.emptyState.classList.add("hidden");
+    const row = document.createElement("div");
+    row.className = "msg-row " + kind;
+
+    if (kind === "user" || kind === "marvin") {
+      const meta = document.createElement("div");
+      meta.className = "msg-meta";
+      meta.textContent = (kind === "user" ? "you" : "marvin") + "  " + timeNow();
+      row.appendChild(meta);
+    }
+
+    const bubble = document.createElement("div");
+    bubble.className = "msg-bubble";
+    bubble.textContent = text;
+    row.appendChild(bubble);
+
+    els.messages.appendChild(row);
+    els.chatScroll.scrollTop = els.chatScroll.scrollHeight;
+    return row;
+  }
+
+  function addThinkingRow() {
+    const row = document.createElement("div");
+    row.className = "msg-row marvin";
+    const bubble = document.createElement("div");
+    bubble.className = "msg-bubble";
+    bubble.innerHTML = '<span class="thinking-dots"><span></span><span></span><span></span></span>';
+    row.appendChild(bubble);
+    els.messages.appendChild(row);
+    els.chatScroll.scrollTop = els.chatScroll.scrollHeight;
+    return row;
+  }
+
+  function setConnection(online) {
+    els.connectionDot.className = "dot " + (online ? "online" : "offline");
+    els.connectionLabel.textContent = online ? "online" : "offline";
+  }
+
+  function buildQuickActions() {
+    els.quickActions.innerHTML = "";
+    QUICK_COMMANDS.forEach((cmd) => {
+      const btn = document.createElement("button");
+      btn.className = "pill-btn compact";
+      btn.textContent = cmd;
+      btn.addEventListener("click", () => runCommand(cmd));
+      els.quickActions.appendChild(btn);
+    });
+  }
+
+  function buildCommandGrid(commands) {
+    els.commandGrid.innerHTML = "";
+    commands.forEach((cmd) => {
+      const chip = document.createElement("div");
+      chip.className = "cmd-chip";
+      chip.textContent = cmd;
+      chip.addEventListener("click", () => runCommand(cmd));
+      els.commandGrid.appendChild(chip);
+    });
+  }
+
+  async function runCommand(cmd) {
+    addMessage("system", "run " + cmd);
+    try {
+      const result = await api().send_command(cmd);
+      if (result && result.error) {
+        addMessage("error", "command failed: " + result.error);
+      } else {
+        addMessage("success", cmd + " executed");
+        refreshStatus();
+      }
+    } catch (e) {
+      addMessage("error", "error: " + e);
+    }
+  }
+
+  async function sendMessage() {
+    if (state.isSending) return;
+    const text = els.messageInput.value.trim();
+    if (!text) return;
+    els.messageInput.value = "";
+    addMessage("user", text);
+    await deliverToBackend(text);
+  }
+
+  async function deliverToBackend(text) {
+    state.isSending = true;
+    els.sendBtn.disabled = true;
+    const thinking = addThinkingRow();
+    try {
+      const result = await api().send_message(text);
+      thinking.remove();
+      if (result && result.error) {
+        addMessage("error", result.error);
+      } else {
+        const interp = result.interpretation || {};
+        addMessage("marvin", interp.response || result.response || "...");
+      }
+    } catch (e) {
+      thinking.remove();
+      addMessage("error", "error: " + e);
+    } finally {
+      state.isSending = false;
+      els.sendBtn.disabled = false;
+    }
+  }
+
+  async function toggleListening() {
+    if (!els.voiceToggle.checked) {
+      addMessage("system", "voice mode is disabled");
+      return;
+    }
+    if (els.wakeToggle.checked) {
+      addMessage("system", "say '" + state.wakeWord + "' to trigger listening");
+      return;
+    }
+    if (state.isListening) return;
+
+    state.isListening = true;
+    els.micBtn.classList.add("listening");
+    addMessage("system", "listening&hellip;");
+
+    try {
+      const result = await api().listen();
+      if (result && result.text) {
+        addMessage("user", "[voice] " + result.text);
+        await deliverToBackend(result.text);
+      } else {
+        addMessage("system", "no speech detected");
+      }
+    } catch (e) {
+      addMessage("error", "voice error: " + e);
+    } finally {
+      state.isListening = false;
+      els.micBtn.classList.remove("listening");
+    }
+  }
+
+  async function refreshStatus() {
+    try {
+      const status = await api().get_status();
+      if (!status || status.error) {
+        setConnection(false);
+        return;
+      }
+      setConnection(true);
+      els.infoFace.textContent = status.currentFace || "unknown";
+      els.infoCmd.textContent = status.currentCommand || "none";
+      els.robotStateChip.textContent = status.currentCommand || "idle";
+    } catch (e) {
+      setConnection(false);
+    }
+  }
+
+  function bindEvents() {
+    els.sendBtn.addEventListener("click", sendMessage);
+    els.messageInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); sendMessage(); }
+      if (e.key === "Escape") { els.messageInput.blur(); }
+    });
+    els.micBtn.addEventListener("click", toggleListening);
+    els.refreshBtn.addEventListener("click", refreshStatus);
+
+    els.voiceToggle.addEventListener("change", async () => {
+      const enabled = els.voiceToggle.checked;
+      await api().set_voice_enabled(enabled);
+      addMessage("system", "voice mode " + (enabled ? "enabled" : "disabled"));
+    });
+
+    els.wakeToggle.addEventListener("change", async () => {
+      const enabled = els.wakeToggle.checked;
+      await api().set_wake_word_mode(enabled);
+      addMessage("system", "wake word mode " + (enabled ? "enabled" : "disabled"));
+    });
+
+    document.addEventListener("keydown", (e) => {
+      const meta = e.metaKey || e.ctrlKey;
+      if (meta && e.key.toLowerCase() === "k") { e.preventDefault(); els.messageInput.focus(); }
+      if (meta && e.key.toLowerCase() === "m") { e.preventDefault(); toggleListening(); }
+    });
+  }
+
+  window.marvin = {
+    onWakeWord() { addMessage("system", "wake word detected"); },
+    onVoiceCommand(text) {
+      addMessage("user", "[voice] " + text);
+      deliverToBackend(text);
+    },
+    onError(msg) { addMessage("error", msg); },
+  };
+
+  async function boot() {
+    if (state.ready) return;
+    state.ready = true;
+    bindEvents();
+    buildQuickActions();
+
+    let initState;
+    try {
+      initState = await api().get_init_state();
+    } catch (e) {
+      // The pywebview bridge can fire its "ready" signal slightly before
+      // every exposed method is actually callable. Don't latch failure
+      // permanently - let a later, fully-ready call retry.
+      state.ready = false;
+      return;
+    }
+
+    if (!initState.ready) {
+      els.bootText.textContent = initState.error || "backend failed to start";
+      const err = document.createElement("p");
+      err.className = "boot-error";
+      err.textContent = "Check your .env file and relaunch with: uv run python main.py --mac";
+      document.querySelector(".boot-card").appendChild(err);
+      return;
+    }
+
+    state.wakeWord = initState.wake_word || "hey sesame";
+    els.wakeToggleLabel.textContent = "wake word: " + state.wakeWord;
+    els.voiceToggle.checked = !!initState.voice_enabled;
+    els.wakeToggle.checked = !!initState.wake_word_mode;
+    els.infoIp.textContent = initState.robot_ip || "–";
+    els.readout.textContent = "MARVIN LIVE\nstatus: ready\nmode: companion";
+    buildCommandGrid(initState.commands || []);
+
+    els.bootOverlay.classList.add("hidden");
+    await refreshStatus();
+    setInterval(refreshStatus, 20000);
+  }
+
+  // The pywebviewready event can fire slightly before every method on
+  // window.pywebview.api is actually bound, so boot() is written to be
+  // safely retryable and we poll for one real method rather than trusting
+  // event timing alone.
+  window.addEventListener("pywebviewready", boot);
+  const readyPoll = setInterval(() => {
+    if (window.pywebview && typeof window.pywebview.api?.get_init_state === "function") {
+      clearInterval(readyPoll);
+      boot();
+    }
+  }, 60);
+})();
+</script>
+</body>
+</html>
