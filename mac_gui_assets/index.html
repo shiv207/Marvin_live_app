@@ -5,53 +5,52 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Marvin</title>
 <style>
+  /*
+    Design direction: "ChatGPT for macOS, with Apple's Liquid Glass rules
+    actually followed." Glass is reserved for the navigation/control layer
+    only (composer, popover) - never for message content, which sits on a
+    stable, opaque-ish app surface. One deliberate blue-violet gradient
+    exists in the whole app (the send button, active only once there's
+    something to send); everything else is solid, restrained, and quiet.
+  */
   :root {
     color-scheme: light dark;
-    --bg-canvas: #eef0f4;
-    --glass-panel: rgba(255, 255, 255, 0.55);
-    --glass-panel-strong: rgba(255, 255, 255, 0.72);
-    --glass-border: rgba(255, 255, 255, 0.65);
-    --glass-border-soft: rgba(20, 20, 30, 0.08);
-    --input-glass: rgba(255, 255, 255, 0.5);
-    --raised-glass: rgba(255, 255, 255, 0.65);
-    --text-primary: #17181c;
-    --text-secondary: rgba(23, 24, 28, 0.62);
-    --text-tertiary: rgba(23, 24, 28, 0.4);
-    --accent-a: #5ec8ff;
-    --accent-b: #8a7bff;
-    --accent-c: #6ee7c9;
-    --accent-grad: linear-gradient(135deg, var(--accent-a), var(--accent-b) 55%, var(--accent-c));
-    --success: #1fa971;
-    --success-glow: rgba(31, 169, 113, 0.45);
-    --error: #e0384f;
-    --error-glow: rgba(224, 56, 79, 0.45);
-    --user-bubble: rgba(94, 200, 255, 0.22);
-    --user-bubble-border: rgba(94, 200, 255, 0.4);
-    --marvin-bubble: rgba(255, 255, 255, 0.68);
-    --shadow-panel: 0 20px 60px -20px rgba(20, 20, 40, 0.28), 0 1px 0 rgba(255, 255, 255, 0.4) inset;
-    --shadow-btn: 0 8px 20px -8px rgba(20, 20, 40, 0.35);
-    --mono: "SF Mono", ui-monospace, "Menlo", monospace;
-    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, sans-serif;
-    --display: -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
+    --app-bg: #fbfbfc;
+    --text-primary: #1c1c1e;
+    --text-secondary: rgba(28, 28, 30, 0.58);
+    --text-tertiary: rgba(28, 28, 30, 0.36);
+    --hairline: rgba(0, 0, 0, 0.09);
+    --surface: rgba(0, 0, 0, 0.045);
+    --surface-strong: rgba(0, 0, 0, 0.07);
+    --glass-bg: rgba(255, 255, 255, 0.72);
+    --glass-border: rgba(0, 0, 0, 0.07);
+    --glass-highlight: rgba(255, 255, 255, 0.5);
+    --accent-a: #4c6fff;
+    --accent-b: #8a5cf6;
+    --accent-solid: #3a5cff;
+    --success: #248a5c;
+    --error: #d0374e;
+    --shadow-ambient: 0 16px 40px -18px rgba(20, 20, 30, 0.28);
+    --shadow-soft: 0 2px 10px -4px rgba(20, 20, 30, 0.16);
+    --font-body: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+    --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
+    --font-mono: "SF Mono", ui-monospace, Menlo, monospace;
   }
 
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
-      --bg-canvas: #0c0d10;
-      --glass-panel: rgba(30, 31, 38, 0.55);
-      --glass-panel-strong: rgba(34, 35, 42, 0.72);
-      --glass-border: rgba(255, 255, 255, 0.12);
-      --glass-border-soft: rgba(255, 255, 255, 0.08);
-      --input-glass: rgba(20, 21, 26, 0.55);
-      --raised-glass: rgba(255, 255, 255, 0.08);
-      --text-primary: #f5f6fa;
-      --text-secondary: rgba(245, 246, 250, 0.64);
-      --text-tertiary: rgba(245, 246, 250, 0.4);
-      --user-bubble: rgba(94, 200, 255, 0.16);
-      --user-bubble-border: rgba(94, 200, 255, 0.32);
-      --marvin-bubble: rgba(255, 255, 255, 0.06);
-      --shadow-panel: 0 20px 60px -20px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(255, 255, 255, 0.06) inset;
-      --shadow-btn: 0 8px 20px -8px rgba(0, 0, 0, 0.6);
+      --app-bg: #1c1c1e;
+      --text-primary: #f2f2f4;
+      --text-secondary: rgba(242, 242, 244, 0.6);
+      --text-tertiary: rgba(242, 242, 244, 0.38);
+      --hairline: rgba(255, 255, 255, 0.1);
+      --surface: rgba(255, 255, 255, 0.06);
+      --surface-strong: rgba(255, 255, 255, 0.1);
+      --glass-bg: rgba(32, 32, 36, 0.66);
+      --glass-border: rgba(255, 255, 255, 0.1);
+      --glass-highlight: rgba(255, 255, 255, 0.07);
+      --shadow-ambient: 0 16px 40px -18px rgba(0, 0, 0, 0.6);
+      --shadow-soft: 0 2px 10px -4px rgba(0, 0, 0, 0.5);
     }
   }
 
@@ -59,372 +58,322 @@
   html, body { height: 100%; }
   body {
     margin: 0;
-    background: var(--bg-canvas);
+    background: var(--app-bg);
     color: var(--text-primary);
-    font-family: var(--sans);
+    font-family: var(--font-body);
     -webkit-font-smoothing: antialiased;
     overflow: hidden;
     user-select: none;
   }
-  input, textarea { user-select: text; }
+  textarea, input { user-select: text; }
 
-  ::-webkit-scrollbar { width: 9px; height: 9px; }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
   ::-webkit-scrollbar-track { background: transparent; }
   ::-webkit-scrollbar-thumb {
-    background: rgba(120, 120, 140, 0.35);
+    background: rgba(120, 120, 140, 0.32);
     border-radius: 8px;
     border: 2px solid transparent;
     background-clip: content-box;
   }
-  ::-webkit-scrollbar-thumb:hover { background: rgba(120, 120, 140, 0.55); background-clip: content-box; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(120, 120, 140, 0.5); background-clip: content-box; }
 
-  /* ---------- ambient background ---------- */
-  .bg-aurora {
-    position: fixed;
-    inset: 0;
-    overflow: hidden;
-    z-index: 0;
-    pointer-events: none;
-  }
-  .blob {
-    position: absolute;
-    border-radius: 50%;
-    filter: blur(70px);
-    opacity: 0.35;
-    will-change: transform;
-  }
-  .blob-a {
-    width: 46vw; height: 46vw;
-    left: -12vw; top: -16vw;
-    background: radial-gradient(circle at 30% 30%, var(--accent-a), transparent 70%);
-    animation: drift-a 26s ease-in-out infinite;
-  }
-  .blob-b {
-    width: 40vw; height: 40vw;
-    right: -10vw; top: 6vw;
-    background: radial-gradient(circle at 60% 40%, var(--accent-b), transparent 70%);
-    animation: drift-b 32s ease-in-out infinite;
-  }
-  .blob-c {
-    width: 38vw; height: 38vw;
-    left: 20vw; bottom: -18vw;
-    background: radial-gradient(circle at 50% 50%, var(--accent-c), transparent 70%);
-    animation: drift-c 30s ease-in-out infinite;
-  }
-  @keyframes drift-a {
-    0%, 100% { transform: translate(0, 0) scale(1); }
-    50% { transform: translate(4vw, 3vw) scale(1.08); }
-  }
-  @keyframes drift-b {
-    0%, 100% { transform: translate(0, 0) scale(1); }
-    50% { transform: translate(-5vw, 4vw) scale(1.05); }
-  }
-  @keyframes drift-c {
-    0%, 100% { transform: translate(0, 0) scale(1); }
-    50% { transform: translate(3vw, -4vw) scale(1.1); }
-  }
-
-  /* ---------- app shell ---------- */
-  .app {
+  .scene {
     position: relative;
-    z-index: 1;
     height: 100vh;
     display: flex;
     flex-direction: column;
-    padding: 18px 22px 22px;
-    -webkit-app-region: drag;
   }
-  .app button, .app input, .app label { -webkit-app-region: no-drag; }
 
-  .topbar {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    padding: 4px 6px 14px;
+  /* ---------- toolbar: minimal, mostly invisible until needed ---------- */
+  .toolbar {
     flex-shrink: 0;
-  }
-  .wordmark { display: flex; align-items: center; gap: 12px; }
-  .logo-orb {
-    width: 30px; height: 30px;
-    border-radius: 50%;
-    background: var(--accent-grad);
-    box-shadow: 0 0 0 1px var(--glass-border-soft), 0 6px 16px -6px rgba(94, 200, 255, 0.6);
-    position: relative;
-    flex-shrink: 0;
-    animation: orb-breathe 4.5s ease-in-out infinite;
-  }
-  .logo-orb::after {
-    content: "";
-    position: absolute; inset: 4px;
-    border-radius: 50%;
-    background: radial-gradient(circle at 35% 30%, rgba(255,255,255,0.85), transparent 60%);
-  }
-  @keyframes orb-breathe {
-    0%, 100% { transform: scale(1); filter: brightness(1); }
-    50% { transform: scale(1.08); filter: brightness(1.12); }
-  }
-  .wordmark-text h1 {
-    margin: 0;
-    font-family: var(--display);
-    font-weight: 700;
-    font-size: 22px;
-    letter-spacing: 0.04em;
-  }
-  .wordmark-text p {
-    margin: 2px 0 0;
-    font-family: var(--mono);
-    font-size: 10.5px;
-    color: var(--text-tertiary);
-    letter-spacing: 0.02em;
-  }
-
-  .status-chip-group { display: flex; gap: 8px; }
-  .status-chip {
-    display: flex; align-items: center; gap: 7px;
-    padding: 7px 12px;
-    border-radius: 999px;
-    background: var(--glass-panel);
-    border: 1px solid var(--glass-border-soft);
-    backdrop-filter: blur(20px) saturate(160%);
-    -webkit-backdrop-filter: blur(20px) saturate(160%);
-    font-size: 11px;
-    color: var(--text-secondary);
-  }
-  .status-chip.mono { font-family: var(--mono); }
-  .dot {
-    width: 7px; height: 7px; border-radius: 50%;
-    background: var(--text-tertiary);
-    transition: background 0.25s ease, box-shadow 0.25s ease;
-  }
-  .dot.online { background: var(--success); box-shadow: 0 0 0 3px var(--success-glow); }
-  .dot.offline { background: var(--error); box-shadow: 0 0 0 3px var(--error-glow); }
-  .dot.pending { background: #d9a441; box-shadow: 0 0 0 3px rgba(217, 164, 65, 0.4); animation: pulse-dot 1.4s ease-in-out infinite; }
-  @keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
-
-  /* ---------- layout ---------- */
-  .layout {
-    flex: 1;
-    display: grid;
-    grid-template-columns: 1fr 300px;
-    gap: 16px;
-    min-height: 0;
-  }
-  @media (max-width: 860px) {
-    .layout { grid-template-columns: 1fr; }
-    .control-panel { display: none; }
-  }
-
-  .panel {
-    background: var(--glass-panel);
-    border: 1px solid var(--glass-border-soft);
-    border-radius: 22px;
-    backdrop-filter: blur(36px) saturate(180%);
-    -webkit-backdrop-filter: blur(36px) saturate(180%);
-    box-shadow: var(--shadow-panel);
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-  }
-
-  /* ---------- chat panel ---------- */
-  .chat-panel { overflow: hidden; }
-  .panel-header {
+    height: 44px;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 18px 20px 12px;
-    flex-shrink: 0;
+    justify-content: flex-end;
+    padding: 0 14px;
+    -webkit-app-region: drag;
   }
-  .readout {
-    font-family: var(--mono);
-    font-size: 10.5px;
-    line-height: 1.5;
+  .icon-btn {
+    -webkit-app-region: no-drag;
+    position: relative;
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    border: none;
+    background: transparent;
     color: var(--text-secondary);
-    white-space: pre;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
   }
-  .quick-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .icon-btn:hover { background: var(--surface); color: var(--text-primary); }
+  .icon-btn:active { background: var(--surface-strong); }
+  .icon-btn svg { width: 17px; height: 17px; }
+  .status-dot {
+    position: absolute;
+    top: 4px; right: 4px;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--text-tertiary);
+    border: 1.5px solid var(--app-bg);
+    transition: background 0.25s ease;
+  }
+  .status-dot.online { background: var(--success); }
+  .status-dot.offline { background: var(--error); }
 
-  .chat-scroll {
+  /* ---------- conversation: plain, stable, generous ---------- */
+  .conversation {
     flex: 1;
     overflow-y: auto;
-    padding: 6px 20px;
-    position: relative;
     scroll-behavior: smooth;
+    padding: 4px 24px 0;
+  }
+  .thread {
+    max-width: 680px;
+    margin: 0 auto;
+    padding-bottom: 132px;
+    display: flex;
+    flex-direction: column;
   }
 
   .empty-state {
-    position: absolute;
-    inset: 0;
+    height: calc(100vh - 44px);
     display: flex;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 14px;
     text-align: center;
-    transition: opacity 0.3s ease;
+    padding: 0 32px;
   }
-  .empty-state.hidden { opacity: 0; pointer-events: none; }
-  .pulse-orb {
-    width: 46px; height: 46px;
+  .empty-state p {
+    margin: 0;
+    font-size: 15px;
+    color: var(--text-tertiary);
+    max-width: 320px;
+    line-height: 1.5;
+  }
+
+  .msg {
+    display: flex;
+    gap: 10px;
+    margin-top: 22px;
+    animation: rise 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .msg:first-child { margin-top: 0; }
+
+  .avatar {
+    flex-shrink: 0;
+    width: 22px; height: 22px;
+    margin-top: 2px;
     border-radius: 50%;
-    background: var(--accent-grad);
-    animation: orb-pulse 2.6s ease-in-out infinite;
-    box-shadow: 0 10px 30px -8px rgba(94, 200, 255, 0.5);
+    background: linear-gradient(135deg, var(--accent-a), var(--accent-b));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-display);
+    font-size: 11px;
+    font-weight: 600;
+    color: #fff;
   }
-  .pulse-orb.big { width: 64px; height: 64px; }
-  @keyframes orb-pulse {
-    0%, 100% { transform: scale(1); opacity: 0.9; }
-    50% { transform: scale(1.16); opacity: 1; }
-  }
-  .empty-title { margin: 0; font-size: 15px; font-weight: 600; color: var(--text-primary); }
-  .empty-sub { margin: 0; font-size: 12px; color: var(--text-tertiary); }
 
-  .messages { display: flex; flex-direction: column; gap: 10px; padding: 8px 0 12px; }
-
-  .msg-row { display: flex; flex-direction: column; max-width: 78%; animation: msg-in 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
-  @keyframes msg-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
-  .msg-row.user { align-self: flex-end; align-items: flex-end; }
-  .msg-row.marvin { align-self: flex-start; align-items: flex-start; }
-  .msg-meta { font-family: var(--mono); font-size: 9.5px; color: var(--text-tertiary); margin-bottom: 3px; padding: 0 4px; }
-  .msg-bubble {
-    padding: 10px 14px;
-    border-radius: 16px;
-    font-size: 13px;
-    line-height: 1.45;
+  .msg-body { flex: 1; min-width: 0; }
+  .msg.assistant .msg-body {
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--text-primary);
     white-space: pre-wrap;
     word-break: break-word;
   }
-  .msg-row.user .msg-bubble {
-    background: var(--user-bubble);
-    border: 1px solid var(--user-bubble-border);
-    border-bottom-right-radius: 5px;
-  }
-  .msg-row.marvin .msg-bubble {
-    background: var(--marvin-bubble);
-    border: 1px solid var(--glass-border-soft);
-    border-bottom-left-radius: 5px;
-  }
-  .msg-row.system, .msg-row.error, .msg-row.success {
-    align-self: center;
-    max-width: 90%;
-  }
-  .msg-row.system .msg-bubble, .msg-row.error .msg-bubble, .msg-row.success .msg-bubble {
-    font-family: var(--mono);
-    font-size: 10.5px;
-    padding: 5px 12px;
-    border-radius: 999px;
-    background: var(--raised-glass);
-    border: 1px solid var(--glass-border-soft);
-    color: var(--text-tertiary);
-  }
-  .msg-row.error .msg-bubble { color: var(--error); border-color: rgba(224, 56, 79, 0.3); }
-  .msg-row.success .msg-bubble { color: var(--success); border-color: rgba(31, 169, 113, 0.3); }
 
-  .thinking-dots { display: inline-flex; gap: 3px; align-items: center; padding: 2px 0; }
-  .thinking-dots span {
-    width: 5px; height: 5px; border-radius: 50%;
-    background: currentColor; opacity: 0.5;
-    animation: think-bounce 1.1s ease-in-out infinite;
+  .msg.user {
+    justify-content: flex-end;
   }
-  .thinking-dots span:nth-child(2) { animation-delay: 0.15s; }
-  .thinking-dots span:nth-child(3) { animation-delay: 0.3s; }
-  @keyframes think-bounce { 0%, 60%, 100% { transform: translateY(0); opacity: 0.4; } 30% { transform: translateY(-3px); opacity: 1; } }
-
-  /* ---------- input bar ---------- */
-  .input-bar {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 12px 20px 18px;
-    flex-shrink: 0;
-  }
-  .input-shell { flex: 1; }
-  #messageInput {
-    width: 100%;
-    padding: 12px 16px;
-    border-radius: 14px;
-    border: 1px solid var(--glass-border-soft);
-    background: var(--input-glass);
+  .msg.user .msg-body {
+    max-width: 72%;
+    background: var(--surface);
+    border-radius: 18px;
+    padding: 9px 14px;
+    font-size: 15px;
+    line-height: 1.5;
     color: var(--text-primary);
-    font-family: var(--sans);
-    font-size: 13px;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .notice {
+    text-align: center;
+    font-size: 11.5px;
+    color: var(--text-tertiary);
+    margin-top: 16px;
+    letter-spacing: 0.01em;
+  }
+  .notice.error { color: var(--error); }
+  .notice.success { color: var(--success); }
+
+  .thinking { display: inline-flex; gap: 3px; align-items: center; height: 20px; }
+  .thinking span {
+    width: 5px; height: 5px; border-radius: 50%;
+    background: var(--text-tertiary);
+    animation: think 1.1s ease-in-out infinite;
+  }
+  .thinking span:nth-child(2) { animation-delay: 0.15s; }
+  .thinking span:nth-child(3) { animation-delay: 0.3s; }
+  @keyframes think {
+    0%, 60%, 100% { transform: translateY(0); opacity: 0.35; }
+    30% { transform: translateY(-3px); opacity: 0.9; }
+  }
+
+  /* ---------- composer: the one place glass belongs ---------- */
+  .composer-dock {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    display: flex;
+    justify-content: center;
+    padding: 0 24px 22px;
+    pointer-events: none;
+  }
+  .composer {
+    pointer-events: auto;
+    width: 100%;
+    max-width: 680px;
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    padding: 7px 7px 7px 12px;
+    border-radius: 24px;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(28px) saturate(160%);
+    -webkit-backdrop-filter: blur(28px) saturate(160%);
+    box-shadow: var(--shadow-ambient), inset 0 1px 0 var(--glass-highlight);
+  }
+  #messageInput {
+    flex: 1;
+    resize: none;
+    border: none;
     outline: none;
-    transition: box-shadow 0.18s ease, border-color 0.18s ease;
+    background: transparent;
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    font-size: 15px;
+    line-height: 1.45;
+    padding: 8px 0;
+    max-height: 132px;
+    overflow-y: auto;
   }
   #messageInput::placeholder { color: var(--text-tertiary); }
-  #messageInput:focus {
-    border-color: var(--accent-a);
-    box-shadow: 0 0 0 3px rgba(94, 200, 255, 0.22);
-  }
 
-  .pill-btn {
-    font-family: var(--sans);
-    font-size: 12px;
-    font-weight: 600;
-    border: 1px solid var(--glass-border-soft);
-    background: var(--raised-glass);
-    color: var(--text-primary);
-    border-radius: 999px;
-    padding: 11px 16px;
-    cursor: pointer;
-    display: inline-flex;
+  .composer-btn {
+    flex-shrink: 0;
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    border: none;
+    display: flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
-    transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s ease, background 0.18s ease;
-    white-space: nowrap;
+    cursor: pointer;
+    transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.15s ease, opacity 0.15s ease;
   }
-  .pill-btn:hover { transform: translateY(-1px); box-shadow: var(--shadow-btn); }
-  .pill-btn:active { transform: translateY(0) scale(0.96); }
-  .pill-btn.compact { padding: 6px 12px; font-size: 11px; font-weight: 500; }
-  .pill-btn.full-width { width: 100%; margin: 10px 0 4px; }
+  .composer-btn:active { transform: scale(0.92); }
+  .composer-btn svg { width: 16px; height: 16px; }
 
-  .send-btn {
-    background: var(--accent-grad);
-    color: #0b1220;
-    border: none;
-    min-width: 76px;
+  .mic-btn {
+    background: transparent;
+    color: var(--text-secondary);
   }
-  .send-btn:disabled { opacity: 0.55; cursor: default; transform: none; box-shadow: none; }
-
-  .mic-btn { width: 42px; height: 42px; padding: 0; border-radius: 50%; }
-  .mic-btn svg { width: 16px; height: 16px; fill: currentColor; }
+  .mic-btn:hover { background: var(--surface); color: var(--text-primary); }
   .mic-btn.listening {
     background: var(--error);
     color: #fff;
-    border-color: transparent;
-    animation: mic-pulse 1.2s ease-in-out infinite;
+    animation: mic-breathe 1.3s ease-in-out infinite;
   }
-  @keyframes mic-pulse {
-    0%, 100% { box-shadow: 0 0 0 0 var(--error-glow); }
-    50% { box-shadow: 0 0 0 8px transparent; }
+  @keyframes mic-breathe {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(208, 55, 78, 0.35); }
+    50% { box-shadow: 0 0 0 6px rgba(208, 55, 78, 0); }
   }
 
-  /* ---------- control panel ---------- */
-  .control-panel { overflow: hidden; }
-  .control-scroll { overflow-y: auto; padding: 20px 20px 22px; flex: 1; }
-  .control-scroll h2 {
+  .send-btn {
+    background: var(--surface-strong);
+    color: var(--text-tertiary);
+  }
+  .send-btn.ready {
+    background: linear-gradient(135deg, var(--accent-a), var(--accent-b));
+    color: #fff;
+    box-shadow: 0 4px 14px -4px rgba(76, 111, 255, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  }
+  .send-btn:disabled { cursor: default; }
+
+  /* ---------- popover: contextual robot controls, glass, floating ---------- */
+  .popover-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 8;
+    background: transparent;
+  }
+  .popover {
+    position: fixed;
+    top: 46px;
+    right: 14px;
+    z-index: 9;
+    width: 272px;
+    border-radius: 16px;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(30px) saturate(170%);
+    -webkit-backdrop-filter: blur(30px) saturate(170%);
+    box-shadow: var(--shadow-ambient), inset 0 1px 0 var(--glass-highlight);
+    padding: 14px;
+    transform-origin: top right;
+    transition: opacity 0.14s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .popover[hidden] { display: none; }
+  .popover.entering { opacity: 0; transform: scale(0.94) translateY(-4px); }
+
+  .popover-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .popover-header h2 {
     margin: 0;
-    font-family: var(--display);
-    font-size: 16px;
-    font-weight: 700;
+    font-family: var(--font-display);
+    font-size: 13px;
+    font-weight: 600;
   }
-  .control-sub { margin: 3px 0 18px; font-family: var(--mono); font-size: 9.5px; color: var(--text-tertiary); }
+  .popover-status {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-tertiary);
+  }
+  .popover-status.online { color: var(--success); }
+  .popover-status.offline { color: var(--error); }
 
-  .toggle-row { display: flex; align-items: center; gap: 10px; padding: 7px 0; }
-  .toggle-label { font-size: 12px; color: var(--text-secondary); }
-  .toggle { position: relative; display: inline-block; }
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 0;
+    font-size: 12.5px;
+    color: var(--text-secondary);
+  }
+
+  .toggle { position: relative; display: inline-flex; }
   .toggle input { position: absolute; opacity: 0; width: 0; height: 0; }
   .track {
     display: block;
-    width: 36px; height: 21px;
+    width: 32px; height: 19px;
     border-radius: 999px;
-    background: var(--raised-glass);
-    border: 1px solid var(--glass-border-soft);
+    background: var(--surface-strong);
     position: relative;
-    transition: background 0.2s ease;
     cursor: pointer;
+    transition: background 0.2s ease;
   }
   .thumb {
     position: absolute;
@@ -432,156 +381,167 @@
     width: 15px; height: 15px;
     border-radius: 50%;
     background: #fff;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.25);
-    transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
-  .toggle input:checked + .track { background: var(--accent-grad); }
-  .toggle input:checked + .track .thumb { transform: translateX(15px); }
+  .toggle input:checked + .track { background: var(--accent-solid); }
+  .toggle input:checked + .track .thumb { transform: translateX(13px); }
+
+  .divider { height: 1px; background: var(--hairline); margin: 8px 0; }
 
   .section-label {
-    font-family: var(--mono);
-    font-size: 9.5px;
-    letter-spacing: 0.06em;
+    font-size: 10px;
+    letter-spacing: 0.04em;
     text-transform: uppercase;
     color: var(--text-tertiary);
-    margin: 18px 0 8px;
+    margin: 2px 0 8px;
   }
-  .info-card {
-    background: var(--input-glass);
-    border: 1px solid var(--glass-border-soft);
-    border-radius: 14px;
-    padding: 10px 12px;
-  }
-  .info-row { display: flex; justify-content: space-between; padding: 4px 0; font-family: var(--mono); font-size: 10.5px; }
-  .info-row span:first-child { color: var(--text-tertiary); }
-  .info-row span:last-child { color: var(--text-primary); }
 
-  .command-grid { display: flex; flex-wrap: wrap; gap: 6px; }
-  .cmd-chip {
-    font-family: var(--mono);
-    font-size: 10px;
-    padding: 6px 10px;
+  .chip-grid { display: flex; flex-wrap: wrap; gap: 5px; }
+  .chip {
+    font-size: 11.5px;
+    padding: 5px 10px;
     border-radius: 999px;
-    background: var(--input-glass);
-    border: 1px solid var(--glass-border-soft);
+    background: var(--surface);
     color: var(--text-secondary);
     cursor: pointer;
-    transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.18s ease, color 0.18s ease;
+    border: none;
+    transition: background 0.15s ease, color 0.15s ease, transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
-  .cmd-chip:hover { transform: translateY(-1px); background: var(--raised-glass); color: var(--text-primary); }
-  .cmd-chip:active { transform: translateY(0) scale(0.94); }
+  .chip:hover { background: var(--surface-strong); color: var(--text-primary); }
+  .chip:active { transform: scale(0.95); }
 
-  /* ---------- boot overlay ---------- */
+  .popover-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--hairline);
+  }
+  .popover-footer span {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--text-tertiary);
+  }
+  .ghost-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 11px;
+    padding: 4px 8px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+  .ghost-btn:hover { background: var(--surface); }
+
+  /* ---------- boot overlay: quiet, no orb ---------- */
   .boot-overlay {
     position: fixed;
     inset: 0;
-    z-index: 5;
+    z-index: 20;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: var(--bg-canvas);
-    transition: opacity 0.45s ease;
+    background: var(--app-bg);
+    transition: opacity 0.4s ease;
   }
   .boot-overlay.hidden { opacity: 0; pointer-events: none; }
-  .boot-card { display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; max-width: 320px; padding: 0 20px; }
-  .boot-text { font-size: 11px; color: var(--text-secondary); }
-  .boot-error { font-size: 11px; color: var(--error); margin-top: -6px; line-height: 1.5; }
+  .boot-card { display: flex; flex-direction: column; align-items: center; gap: 14px; max-width: 300px; text-align: center; padding: 0 20px; }
+  .spinner {
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    border: 2px solid var(--surface-strong);
+    border-top-color: var(--accent-solid);
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .boot-text { margin: 0; font-size: 12.5px; color: var(--text-secondary); }
+  .boot-error { margin: 0; font-size: 11.5px; color: var(--error); line-height: 1.5; }
+
+  @media (max-width: 560px) {
+    .thread, .composer { max-width: 100%; }
+    .conversation { padding: 4px 12px 0; }
+    .composer-dock { padding: 0 12px 16px; }
+  }
 </style>
 </head>
 <body>
 
-  <div class="bg-aurora" aria-hidden="true">
-    <span class="blob blob-a"></span>
-    <span class="blob blob-b"></span>
-    <span class="blob blob-c"></span>
-  </div>
-
-  <div class="app">
-    <header class="topbar">
-      <div class="wordmark">
-        <span class="logo-orb" id="logoOrb"></span>
-        <div class="wordmark-text">
-          <h1>MARVIN</h1>
-          <p>a quiet command center for your robot</p>
-        </div>
-      </div>
-      <div class="status-chip-group">
-        <div class="status-chip">
-          <span class="dot pending" id="connectionDot"></span>
-          <span id="connectionLabel">connecting&hellip;</span>
-        </div>
-        <div class="status-chip mono" id="robotStateChip">idle</div>
-      </div>
+  <div class="scene">
+    <header class="toolbar">
+      <button class="icon-btn" id="robotBtn" aria-label="Robot controls" title="Robot controls">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="5" y="8" width="14" height="11" rx="3.2"></rect>
+          <path d="M12 8V5"></path>
+          <circle cx="12" cy="3.4" r="1.1" fill="currentColor" stroke="none"></circle>
+          <circle cx="9" cy="13" r="1.15" fill="currentColor" stroke="none"></circle>
+          <circle cx="15" cy="13" r="1.15" fill="currentColor" stroke="none"></circle>
+          <path d="M9.5 16.3c.9.6 2.1.6 3 0"></path>
+          <path d="M3.2 12v3"></path>
+          <path d="M20.8 12v3"></path>
+        </svg>
+        <span class="status-dot" id="statusDot"></span>
+      </button>
     </header>
 
-    <main class="layout">
-      <section class="panel chat-panel">
-        <div class="panel-header">
-          <div class="readout mono" id="readout">MARVIN LIVE
-status: booting
-mode: companion</div>
-          <div class="quick-actions" id="quickActions"></div>
-        </div>
-
-        <div class="chat-scroll" id="chatScroll">
-          <div class="empty-state" id="emptyState">
-            <div class="pulse-orb"></div>
-            <p class="empty-title">Marvin is listening.</p>
-            <p class="empty-sub">Type a message, or press the mic to speak.</p>
-          </div>
-          <div class="messages" id="messages"></div>
-        </div>
-
-        <div class="input-bar">
-          <div class="input-shell">
-            <input id="messageInput" type="text" placeholder="ask marvin to wave, dance, or speak" autocomplete="off" spellcheck="false" />
-          </div>
-          <button class="pill-btn mic-btn" id="micBtn" title="Toggle voice input (&#8984;M)">
-            <svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2z"/></svg>
-          </button>
-          <button class="pill-btn send-btn" id="sendBtn" title="Send (Enter)">send</button>
-        </div>
-      </section>
-
-      <aside class="panel control-panel">
-        <div class="control-scroll">
-          <h2>control</h2>
-          <p class="control-sub">robot state, voice, and motion</p>
-
-          <div class="toggle-row">
-            <label class="toggle">
-              <input type="checkbox" id="voiceToggle" checked />
-              <span class="track"><span class="thumb"></span></span>
-            </label>
-            <span class="toggle-label">voice mode</span>
-          </div>
-          <div class="toggle-row">
-            <label class="toggle">
-              <input type="checkbox" id="wakeToggle" />
-              <span class="track"><span class="thumb"></span></span>
-            </label>
-            <span class="toggle-label" id="wakeToggleLabel">wake word</span>
-          </div>
-
-          <div class="section-label">robot</div>
-          <div class="info-card">
-            <div class="info-row"><span>ip</span><span id="infoIp">&ndash;</span></div>
-            <div class="info-row"><span>face</span><span id="infoFace">unknown</span></div>
-            <div class="info-row"><span>cmd</span><span id="infoCmd">none</span></div>
-          </div>
-          <button class="pill-btn full-width" id="refreshBtn">refresh status</button>
-
-          <div class="section-label">commands</div>
-          <div class="command-grid" id="commandGrid"></div>
-        </div>
-      </aside>
+    <main class="conversation" id="conversation">
+      <div class="empty-state" id="emptyState">
+        <p>Ask Marvin to wave, dance, or just say hello.</p>
+      </div>
+      <div class="thread" id="thread"></div>
     </main>
+
+    <div class="composer-dock">
+      <div class="composer">
+        <button class="composer-btn mic-btn" id="micBtn" title="Voice input (&#8984;M)">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2z"/></svg>
+        </button>
+        <textarea id="messageInput" rows="1" placeholder="Message Marvin" autocomplete="off" spellcheck="false"></textarea>
+        <button class="composer-btn send-btn" id="sendBtn" title="Send (Return)" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="popover-backdrop" id="popoverBackdrop" hidden></div>
+    <div class="popover" id="robotPopover" hidden role="dialog" aria-label="Robot controls">
+      <div class="popover-header">
+        <h2>Robot</h2>
+        <span class="popover-status" id="popoverStatus">connecting&hellip;</span>
+      </div>
+
+      <div class="row">
+        <span>voice mode</span>
+        <label class="toggle">
+          <input type="checkbox" id="voiceToggle" checked />
+          <span class="track"><span class="thumb"></span></span>
+        </label>
+      </div>
+      <div class="row">
+        <span id="wakeRowLabel">wake word</span>
+        <label class="toggle">
+          <input type="checkbox" id="wakeToggle" />
+          <span class="track"><span class="thumb"></span></span>
+        </label>
+      </div>
+
+      <div class="divider"></div>
+      <div class="section-label">quick commands</div>
+      <div class="chip-grid" id="chipGrid"></div>
+
+      <div class="popover-footer">
+        <span id="popoverFace">face: unknown &middot; ip: &ndash;</span>
+        <button class="ghost-btn" id="refreshBtn">refresh</button>
+      </div>
+    </div>
   </div>
 
   <div class="boot-overlay" id="bootOverlay">
     <div class="boot-card">
-      <div class="pulse-orb big"></div>
-      <p class="mono boot-text" id="bootText">booting companion core&hellip;</p>
+      <div class="spinner"></div>
+      <p class="boot-text" id="bootText">Starting Marvin&hellip;</p>
     </div>
   </div>
 
@@ -589,116 +549,128 @@ mode: companion</div>
 (function () {
   "use strict";
 
-  const QUICK_COMMANDS = ["wave", "dance", "bow", "rest", "stop"];
-
   const els = {
-    connectionDot: document.getElementById("connectionDot"),
-    connectionLabel: document.getElementById("connectionLabel"),
-    robotStateChip: document.getElementById("robotStateChip"),
-    readout: document.getElementById("readout"),
-    quickActions: document.getElementById("quickActions"),
-    chatScroll: document.getElementById("chatScroll"),
+    conversation: document.getElementById("conversation"),
+    thread: document.getElementById("thread"),
     emptyState: document.getElementById("emptyState"),
-    messages: document.getElementById("messages"),
     messageInput: document.getElementById("messageInput"),
     micBtn: document.getElementById("micBtn"),
     sendBtn: document.getElementById("sendBtn"),
+    robotBtn: document.getElementById("robotBtn"),
+    statusDot: document.getElementById("statusDot"),
+    popoverBackdrop: document.getElementById("popoverBackdrop"),
+    popover: document.getElementById("robotPopover"),
+    popoverStatus: document.getElementById("popoverStatus"),
     voiceToggle: document.getElementById("voiceToggle"),
     wakeToggle: document.getElementById("wakeToggle"),
-    wakeToggleLabel: document.getElementById("wakeToggleLabel"),
-    infoIp: document.getElementById("infoIp"),
-    infoFace: document.getElementById("infoFace"),
-    infoCmd: document.getElementById("infoCmd"),
+    wakeRowLabel: document.getElementById("wakeRowLabel"),
+    chipGrid: document.getElementById("chipGrid"),
+    popoverFace: document.getElementById("popoverFace"),
     refreshBtn: document.getElementById("refreshBtn"),
-    commandGrid: document.getElementById("commandGrid"),
     bootOverlay: document.getElementById("bootOverlay"),
     bootText: document.getElementById("bootText"),
   };
 
-  const state = { ready: false, isListening: false, isSending: false, wakeWord: "hey sesame" };
+  const state = { booted: false, isListening: false, isSending: false, wakeWord: "hey sesame", popoverOpen: false, robotIp: "–" };
 
   function api() {
     return window.pywebview && window.pywebview.api;
   }
 
-  function timeNow() {
-    const d = new Date();
-    return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+  function scrollToBottom() {
+    els.conversation.scrollTop = els.conversation.scrollHeight;
   }
 
-  function addMessage(kind, text) {
+  function addAssistantRow(contentEl) {
     els.emptyState.classList.add("hidden");
     const row = document.createElement("div");
-    row.className = "msg-row " + kind;
-
-    if (kind === "user" || kind === "marvin") {
-      const meta = document.createElement("div");
-      meta.className = "msg-meta";
-      meta.textContent = (kind === "user" ? "you" : "marvin") + "  " + timeNow();
-      row.appendChild(meta);
-    }
-
-    const bubble = document.createElement("div");
-    bubble.className = "msg-bubble";
-    bubble.textContent = text;
-    row.appendChild(bubble);
-
-    els.messages.appendChild(row);
-    els.chatScroll.scrollTop = els.chatScroll.scrollHeight;
+    row.className = "msg assistant";
+    const avatar = document.createElement("div");
+    avatar.className = "avatar";
+    avatar.textContent = "M";
+    const body = document.createElement("div");
+    body.className = "msg-body";
+    body.appendChild(contentEl);
+    row.appendChild(avatar);
+    row.appendChild(body);
+    els.thread.appendChild(row);
+    scrollToBottom();
     return row;
   }
 
-  function addThinkingRow() {
+  function addMessage(text) {
+    const span = document.createElement("span");
+    span.textContent = text;
+    return addAssistantRow(span);
+  }
+
+  function addThinking() {
+    const wrap = document.createElement("div");
+    wrap.className = "thinking";
+    wrap.innerHTML = "<span></span><span></span><span></span>";
+    return addAssistantRow(wrap);
+  }
+
+  function addUserMessage(text) {
+    els.emptyState.classList.add("hidden");
     const row = document.createElement("div");
-    row.className = "msg-row marvin";
-    const bubble = document.createElement("div");
-    bubble.className = "msg-bubble";
-    bubble.innerHTML = '<span class="thinking-dots"><span></span><span></span><span></span></span>';
-    row.appendChild(bubble);
-    els.messages.appendChild(row);
-    els.chatScroll.scrollTop = els.chatScroll.scrollHeight;
-    return row;
+    row.className = "msg user";
+    const body = document.createElement("div");
+    body.className = "msg-body";
+    body.textContent = text;
+    row.appendChild(body);
+    els.thread.appendChild(row);
+    scrollToBottom();
+  }
+
+  function addNotice(kind, text) {
+    els.emptyState.classList.add("hidden");
+    const p = document.createElement("div");
+    p.className = "notice" + (kind ? " " + kind : "");
+    p.textContent = text;
+    els.thread.appendChild(p);
+    scrollToBottom();
   }
 
   function setConnection(online) {
-    els.connectionDot.className = "dot " + (online ? "online" : "offline");
-    els.connectionLabel.textContent = online ? "online" : "offline";
+    els.statusDot.className = "status-dot " + (online ? "online" : "offline");
+    els.popoverStatus.textContent = online ? "online" : "offline";
+    els.popoverStatus.className = "popover-status " + (online ? "online" : "offline");
   }
 
-  function buildQuickActions() {
-    els.quickActions.innerHTML = "";
-    QUICK_COMMANDS.forEach((cmd) => {
-      const btn = document.createElement("button");
-      btn.className = "pill-btn compact";
-      btn.textContent = cmd;
-      btn.addEventListener("click", () => runCommand(cmd));
-      els.quickActions.appendChild(btn);
-    });
+  function autoResizeInput() {
+    els.messageInput.style.height = "auto";
+    els.messageInput.style.height = Math.min(els.messageInput.scrollHeight, 132) + "px";
   }
 
-  function buildCommandGrid(commands) {
-    els.commandGrid.innerHTML = "";
+  function updateSendState() {
+    const hasText = els.messageInput.value.trim().length > 0;
+    els.sendBtn.disabled = !hasText || state.isSending;
+    els.sendBtn.classList.toggle("ready", hasText && !state.isSending);
+  }
+
+  function buildChips(commands) {
+    els.chipGrid.innerHTML = "";
     commands.forEach((cmd) => {
-      const chip = document.createElement("div");
-      chip.className = "cmd-chip";
+      const chip = document.createElement("button");
+      chip.className = "chip";
       chip.textContent = cmd;
       chip.addEventListener("click", () => runCommand(cmd));
-      els.commandGrid.appendChild(chip);
+      els.chipGrid.appendChild(chip);
     });
   }
 
   async function runCommand(cmd) {
-    addMessage("system", "run " + cmd);
+    addNotice("", "ran “" + cmd + "”");
     try {
       const result = await api().send_command(cmd);
       if (result && result.error) {
-        addMessage("error", "command failed: " + result.error);
+        addNotice("error", "command failed: " + result.error);
       } else {
-        addMessage("success", cmd + " executed");
         refreshStatus();
       }
     } catch (e) {
-      addMessage("error", "error: " + e);
+      addNotice("error", "error: " + e);
     }
   }
 
@@ -707,57 +679,58 @@ mode: companion</div>
     const text = els.messageInput.value.trim();
     if (!text) return;
     els.messageInput.value = "";
-    addMessage("user", text);
+    autoResizeInput();
+    updateSendState();
+    addUserMessage(text);
     await deliverToBackend(text);
   }
 
   async function deliverToBackend(text) {
     state.isSending = true;
-    els.sendBtn.disabled = true;
-    const thinking = addThinkingRow();
+    updateSendState();
+    const thinkingRow = addThinking();
     try {
       const result = await api().send_message(text);
-      thinking.remove();
+      thinkingRow.remove();
       if (result && result.error) {
-        addMessage("error", result.error);
+        addNotice("error", result.error);
       } else {
         const interp = result.interpretation || {};
-        addMessage("marvin", interp.response || result.response || "...");
+        addMessage(interp.response || result.response || "…");
       }
     } catch (e) {
-      thinking.remove();
-      addMessage("error", "error: " + e);
+      thinkingRow.remove();
+      addNotice("error", "error: " + e);
     } finally {
       state.isSending = false;
-      els.sendBtn.disabled = false;
+      updateSendState();
     }
   }
 
   async function toggleListening() {
     if (!els.voiceToggle.checked) {
-      addMessage("system", "voice mode is disabled");
+      addNotice("", "voice mode is off");
       return;
     }
     if (els.wakeToggle.checked) {
-      addMessage("system", "say '" + state.wakeWord + "' to trigger listening");
+      addNotice("", "say “" + state.wakeWord + "” to trigger listening");
       return;
     }
     if (state.isListening) return;
 
     state.isListening = true;
     els.micBtn.classList.add("listening");
-    addMessage("system", "listening&hellip;");
 
     try {
       const result = await api().listen();
       if (result && result.text) {
-        addMessage("user", "[voice] " + result.text);
+        addUserMessage(result.text);
         await deliverToBackend(result.text);
       } else {
-        addMessage("system", "no speech detected");
+        addNotice("", "no speech detected");
       }
     } catch (e) {
-      addMessage("error", "voice error: " + e);
+      addNotice("error", "voice error: " + e);
     } finally {
       state.isListening = false;
       els.micBtn.classList.remove("listening");
@@ -772,65 +745,84 @@ mode: companion</div>
         return;
       }
       setConnection(true);
-      els.infoFace.textContent = status.currentFace || "unknown";
-      els.infoCmd.textContent = status.currentCommand || "none";
-      els.robotStateChip.textContent = status.currentCommand || "idle";
+      const face = status.currentFace || "unknown";
+      els.popoverFace.textContent = "face: " + face + " · ip: " + state.robotIp;
     } catch (e) {
       setConnection(false);
     }
   }
 
+  function openPopover() {
+    state.popoverOpen = true;
+    els.popoverBackdrop.hidden = false;
+    els.popover.hidden = false;
+    els.popover.classList.add("entering");
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => els.popover.classList.remove("entering"));
+    });
+    refreshStatus();
+  }
+
+  function closePopover() {
+    state.popoverOpen = false;
+    els.popover.hidden = true;
+    els.popoverBackdrop.hidden = true;
+  }
+
   function bindEvents() {
     els.sendBtn.addEventListener("click", sendMessage);
+    els.messageInput.addEventListener("input", () => { autoResizeInput(); updateSendState(); });
     els.messageInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") { e.preventDefault(); sendMessage(); }
+      if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); }
       if (e.key === "Escape") { els.messageInput.blur(); }
     });
     els.micBtn.addEventListener("click", toggleListening);
+
+    els.robotBtn.addEventListener("click", () => {
+      if (state.popoverOpen) closePopover(); else openPopover();
+    });
+    els.popoverBackdrop.addEventListener("click", closePopover);
+
     els.refreshBtn.addEventListener("click", refreshStatus);
 
     els.voiceToggle.addEventListener("change", async () => {
       const enabled = els.voiceToggle.checked;
       await api().set_voice_enabled(enabled);
-      addMessage("system", "voice mode " + (enabled ? "enabled" : "disabled"));
+      addNotice("", "voice mode " + (enabled ? "on" : "off"));
     });
-
     els.wakeToggle.addEventListener("change", async () => {
       const enabled = els.wakeToggle.checked;
       await api().set_wake_word_mode(enabled);
-      addMessage("system", "wake word mode " + (enabled ? "enabled" : "disabled"));
+      addNotice("", "wake word " + (enabled ? "on" : "off"));
     });
 
     document.addEventListener("keydown", (e) => {
       const meta = e.metaKey || e.ctrlKey;
       if (meta && e.key.toLowerCase() === "k") { e.preventDefault(); els.messageInput.focus(); }
       if (meta && e.key.toLowerCase() === "m") { e.preventDefault(); toggleListening(); }
+      if (e.key === "Escape" && state.popoverOpen) { closePopover(); }
     });
   }
 
   window.marvin = {
-    onWakeWord() { addMessage("system", "wake word detected"); },
+    onWakeWord() { addNotice("", "wake word detected"); },
     onVoiceCommand(text) {
-      addMessage("user", "[voice] " + text);
+      addUserMessage(text);
       deliverToBackend(text);
     },
-    onError(msg) { addMessage("error", msg); },
+    onError(msg) { addNotice("error", msg); },
   };
 
   async function boot() {
-    if (state.ready) return;
-    state.ready = true;
+    if (state.booted) return;
+    state.booted = true;
     bindEvents();
-    buildQuickActions();
 
     let initState;
     try {
       initState = await api().get_init_state();
     } catch (e) {
-      // The pywebview bridge can fire its "ready" signal slightly before
-      // every exposed method is actually callable. Don't latch failure
-      // permanently - let a later, fully-ready call retry.
-      state.ready = false;
+      state.booted = false;
       return;
     }
 
@@ -844,22 +836,17 @@ mode: companion</div>
     }
 
     state.wakeWord = initState.wake_word || "hey sesame";
-    els.wakeToggleLabel.textContent = "wake word: " + state.wakeWord;
+    state.robotIp = initState.robot_ip || "–";
+    els.wakeRowLabel.textContent = "wake word “" + state.wakeWord + "”";
     els.voiceToggle.checked = !!initState.voice_enabled;
     els.wakeToggle.checked = !!initState.wake_word_mode;
-    els.infoIp.textContent = initState.robot_ip || "–";
-    els.readout.textContent = "MARVIN LIVE\nstatus: ready\nmode: companion";
-    buildCommandGrid(initState.commands || []);
+    buildChips(initState.commands || []);
 
     els.bootOverlay.classList.add("hidden");
     await refreshStatus();
     setInterval(refreshStatus, 20000);
   }
 
-  // The pywebviewready event can fire slightly before every method on
-  // window.pywebview.api is actually bound, so boot() is written to be
-  // safely retryable and we poll for one real method rather than trusting
-  // event timing alone.
   window.addEventListener("pywebviewready", boot);
   const readyPoll = setInterval(() => {
     if (window.pywebview && typeof window.pywebview.api?.get_init_state === "function") {
