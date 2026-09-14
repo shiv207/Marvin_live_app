@@ -53,7 +53,7 @@ class MarvinBridge:
         robot_ip = os.getenv("SESAME_ROBOT_IP", "mock")
         gemini_api_key = os.getenv("GEMINI_API_KEY", "")
         voice_enabled = os.getenv("VOICE_ENABLED", "true").lower() == "true"
-        wake_word = os.getenv("WAKE_WORD", "hey sesame")
+        wake_word = os.getenv("WAKE_WORD", "marvin")
         wake_word_mode = os.getenv("WAKE_WORD_MODE", "false").lower() == "true"
 
         if not gemini_api_key:
@@ -88,7 +88,7 @@ class MarvinBridge:
             "ready": self.app is not None,
             "error": self.init_error,
             "robot_ip": self.app.robot.robot_ip if self.app else os.getenv("SESAME_ROBOT_IP", "mock"),
-            "wake_word": self.app.voice.wake_word if self.app else os.getenv("WAKE_WORD", "hey sesame"),
+            "wake_word": self.app.voice.wake_word if self.app else os.getenv("WAKE_WORD", "marvin"),
             "voice_enabled": self.app.voice_mode if self.app else True,
             "wake_word_mode": self.app.wake_word_mode if self.app else False,
             "commands": AVAILABLE_COMMANDS,

@@ -653,7 +653,7 @@
     bootText: document.getElementById("bootText"),
   };
 
-  const state = { booted: false, isListening: false, isSending: false, wakeWord: "hey sesame", popoverOpen: false, robotIp: "–", voiceOn: true, wakeOn: false };
+  const state = { booted: false, isListening: false, isSending: false, wakeWord: "marvin", popoverOpen: false, robotIp: "–", voiceOn: true, wakeOn: false };
 
   function api() {
     return window.pywebview && window.pywebview.api;
@@ -949,7 +949,7 @@
       return;
     }
 
-    state.wakeWord = initState.wake_word || "hey sesame";
+    state.wakeWord = initState.wake_word || "marvin";
     state.robotIp = initState.robot_ip || "–";
     state.voiceOn = !!initState.voice_enabled;
     state.wakeOn = !!initState.wake_word_mode;

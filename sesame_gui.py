@@ -38,7 +38,7 @@ class SesameGUI:
         self.wake_word_mode = tk.BooleanVar(
             value=os.getenv("WAKE_WORD_MODE", "false").lower() == "true"
         )
-        self.wake_word = os.getenv("WAKE_WORD", "hey sesame")
+        self.wake_word = os.getenv("WAKE_WORD", "marvin")
 
         self.is_listening = False
         self.app: SesameCompanionApp | None = None
@@ -381,15 +381,22 @@ class SesameGUI:
             self.input_entry.delete(0, tk.END)
 
     def start_backend(self):
+        # Snapshot Tk variables here on the main thread: Tcl/Tk is
+        # single-threaded, so .get() from the worker below would raise
+        # "RuntimeError: main thread is not in main loop" and the backend
+        # would never initialize (every button then reports "not ready").
+        voice_enabled = self.voice_enabled.get()
+        wake_word_mode = self.wake_word_mode.get()
+
         def init_app():
             try:
                 self.app = SesameCompanionApp(
                     self.robot_ip,
                     self.sesame_local,
                     self.gemini_api_key,
-                    self.voice_enabled.get(),
+                    voice_enabled,
                     self.wake_word,
-                    self.wake_word_mode.get(),
+                    wake_word_mode,
                 )
                 self.message_queue.put(("system", "backend initialized"))
                 self.check_connection()
@@ -423,6 +430,10 @@ class SesameGUI:
         self.input_entry.delete(0, tk.END)
         self.add_message("user", message)
 
+        # Snapshot on the main thread (see start_backend): the worker below
+        # must not touch Tk variables.
+        voice_on = self.voice_enabled.get()
+
         def process():
             try:
                 if not self.app:
@@ -431,7 +442,7 @@ class SesameGUI:
                 response, interpretation = self.app.process_input(message)
                 self.message_queue.put(("marvin", interpretation.get("response", response)))
 
-                if self.voice_enabled.get() and "response" in interpretation:
+                if voice_on and "response" in interpretation:
                     face = (
                         interpretation.get("face")
                         if not interpretation.get("command")
@@ -524,7 +535,15 @@ class SesameGUI:
 
     def start_wake_word_listener(self):
         def listen_loop():
-            while self.wake_word_mode.get() and self.voice_enabled.get():
+            # NOTE: must not call Tk Variable .get() here — this runs on a
+            # worker thread and Tcl is main-thread-only. The plain-bool
+            # mirrors on the backend are kept in sync by the toggle
+            # handlers, so read those instead.
+            while (
+                self.app
+                and self.app.wake_word_mode
+                and self.app.voice.voice_enabled
+            ):
                 try:
                     if not self.app:
                         continue

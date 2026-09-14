@@ -202,7 +202,7 @@ class VoiceInterface:
         self,
         voice_enabled: bool = True,
         gemini_api_key: Optional[str] = None,
-        wake_word: str = "hey sesame",
+        wake_word: str = "marvin",
     ):
         self.voice_enabled = voice_enabled
         self.gemini_api_key = gemini_api_key
@@ -426,6 +426,7 @@ class VoiceInterface:
         try:
             import tempfile
             import urllib.request
+            import urllib.error
             import json
             import subprocess
 
@@ -446,11 +447,17 @@ class VoiceInterface:
             }
             
             req = urllib.request.Request(url, data=json.dumps(data).encode('utf-8'), headers=headers, method='POST')
-            
-            with urllib.request.urlopen(req) as response:
+
+            # NOTE: urlopen has no timeout by default and ElevenLabs latency
+            # varies wildly (observed 1s-40s+). Without this, a stalled
+            # request hangs the TTS thread forever and the user hears
+            # nothing with no error shown.
+            print("[TTS] Generating speech...")
+            with urllib.request.urlopen(req, timeout=20) as response:
                 if response.status == 200:
                     audio_data = response.read()
-                    
+                    print(f"[TTS] Playing ({len(audio_data)//1024} KB)...")
+
                     with tempfile.NamedTemporaryFile(suffix=".mp3", delete=False) as temp_mp3:
                         temp_filename = temp_mp3.name
                         temp_mp3.write(audio_data)
@@ -467,6 +474,12 @@ class VoiceInterface:
                 else:
                     print(f"[WARNING] ElevenLabs API error: {response.status}")
 
+        except urllib.error.HTTPError as e:
+            try:
+                detail = e.read().decode('utf-8')[:200]
+            except Exception:
+                detail = ''
+            print(f"[WARNING] ElevenLabs TTS error: HTTP {e.code} {detail}")
         except Exception as e:
             print(f"[WARNING] ElevenLabs TTS error: {e}")
 
@@ -591,7 +604,7 @@ class SesameCompanionApp:
         sesame_local: bool,
         gemini_api_key: str,
         voice_enabled: bool = True,
-        wake_word: str = "hey sesame",
+        wake_word: str = "marvin",
         wake_word_mode: bool = False,
     ):
         self.robot = SesameRobotController(robot_ip)
@@ -839,7 +852,7 @@ def main():
     gemini_api_key = os.getenv("GEMINI_API_KEY")
     voice_enabled = os.getenv("VOICE_ENABLED", "true").lower() == "true"
     # TTS logic removed
-    wake_word = os.getenv("WAKE_WORD", "hey sesame")
+    wake_word = os.getenv("WAKE_WORD", "marvin")
     wake_word_mode = os.getenv("WAKE_WORD_MODE", "false").lower() == "true"
 
     if not robot_ip:

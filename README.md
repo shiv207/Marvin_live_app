@@ -35,7 +35,7 @@ SESAME_ROBOT_IP=192.168.1.100
 GEMINI_API_KEY=your_key_here
 VOICE_ENABLED=true
 TTS_ENGINE=pyttsx3
-WAKE_WORD=hey sesame
+WAKE_WORD=marvin
 WAKE_WORD_MODE=false
 ```
 
@@ -70,7 +70,7 @@ python sesame_gui.py
 
 - Speech recognition via Google Speech API
 - TTS engines: pyttsx3/local macOS `say` or Gemini
-- Wake word support: "hey sesame" (configurable)
+- Wake word support: "marvin" (configurable)
 - Audio-synced talking animation
 
 ### AI Personality
