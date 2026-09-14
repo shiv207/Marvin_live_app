@@ -199,6 +199,7 @@
     gap: 10px;
     padding: 0 32px;
   }
+  .empty-state.hidden { display: none; }
   .empty-state .badge { width: 34px; height: 34px; }
   .empty-state .badge span { font-size: 15px; }
   .empty-state p {
@@ -227,6 +228,31 @@
     color: var(--ink);
     white-space: pre-wrap;
     word-break: break-word;
+  }
+
+  .msg-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 6px;
+    padding: 3px 9px 3px 8px;
+    border-radius: 6px;
+    background: linear-gradient(180deg, var(--metal-1), var(--metal-2));
+    border: 1px solid var(--hairline-dk);
+    box-shadow: inset 0 1px 0 var(--hairline-lt);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ink-soft);
+  }
+  .msg-action .action-dot {
+    width: 5px; height: 5px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #d9fff0, #2fbd7e 55%, #0d8a52 100%);
+    flex-shrink: 0;
+  }
+  .msg-action code {
+    font-family: var(--font-mono);
+    font-weight: 700;
+    color: var(--aqua-deep);
   }
 
   .msg.user { justify-content: flex-end; }
@@ -630,13 +656,17 @@
     return b;
   }
 
-  function addAssistantRow(contentEl) {
+  function addAssistantRow(contentEl, actionEl) {
     els.emptyState.classList.add("hidden");
     const row = document.createElement("div");
     row.className = "msg assistant";
     const body = document.createElement("div");
     body.className = "msg-body";
     body.appendChild(contentEl);
+    if (actionEl) {
+      body.appendChild(document.createElement("br"));
+      body.appendChild(actionEl);
+    }
     row.appendChild(badge());
     row.appendChild(body);
     els.thread.appendChild(row);
@@ -644,10 +674,27 @@
     return row;
   }
 
-  function addMessage(text) {
+  // Renders as a small markdown-style "action: `command`" chip - the
+  // physical action the robot actually performed, distinct from the
+  // conversational reply text above it.
+  function buildActionBadge(command) {
+    const el = document.createElement("div");
+    el.className = "msg-action";
+    const dot = document.createElement("span");
+    dot.className = "action-dot";
+    const code = document.createElement("code");
+    code.textContent = command;
+    el.appendChild(dot);
+    el.append("action: ");
+    el.appendChild(code);
+    return el;
+  }
+
+  function addMessage(text, command) {
     const span = document.createElement("span");
     span.textContent = text;
-    return addAssistantRow(span);
+    const actionEl = command ? buildActionBadge(command) : null;
+    return addAssistantRow(span, actionEl);
   }
 
   function addThinking() {
@@ -747,7 +794,7 @@
         addNotice("error", result.error);
       } else {
         const interp = result.interpretation || {};
-        addMessage(interp.response || result.response || "…");
+        addMessage(interp.response || result.response || "…", interp.command || null);
       }
     } catch (e) {
       thinkingRow.remove();
