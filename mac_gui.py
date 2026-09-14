@@ -10,6 +10,7 @@ calls, or robot/voice/AI handling is duplicated here.
 
 import json
 import os
+import sys
 import threading
 from pathlib import Path
 from typing import Any, Dict, Optional
@@ -197,14 +198,54 @@ def main() -> None:
         width=1180,
         height=780,
         min_size=(960, 640),
-        background_color="#ECECEC",
-        transparent=True,
-        vibrancy=True,
+        # The app commits to a fixed light Aqua/chrome identity rather than
+        # following the system appearance (see index.html's :root comment):
+        # vibrancy would tint the native title bar dark under system dark
+        # mode, clashing with the light content below it. An opaque window
+        # keeps the title bar consistent with the pearl canvas underneath.
+        background_color="#EEF1F4",
+        transparent=False,
+        vibrancy=False,
         text_select=True,
         confirm_close=False,
     )
     bridge.window = window
+    window.events.shown += _force_light_appearance
     webview.start(debug=False)
+
+
+def _force_light_appearance() -> None:
+    """Pin the native title bar to Aqua regardless of system appearance.
+
+    pywebview's `vibrancy`/`transparent` window flags only affect the
+    WebKit content view - the native NSWindow title bar follows the
+    system-wide light/dark setting independently. Since this app commits
+    to a fixed light identity (Aqua predates dark mode; see index.html),
+    a dark-mode user would otherwise see a black title bar clash against
+    the light pearl content below it.
+
+    pywebview fires window events (including `shown`) from a worker
+    thread, but AppKit view/window mutations are main-thread-only -
+    calling setAppearance_ directly here crashes with "Must only be used
+    from the main thread" (SIGTRAP). Hop to the main thread the standard
+    PyObjC way: an NSObject whose selector is invoked via
+    performSelectorOnMainThread_withObject_waitUntilDone_.
+    """
+    if sys.platform != "darwin":
+        return
+    try:
+        import AppKit
+
+        class _AppearanceApplier(AppKit.NSObject):
+            def apply_(self, _arg):
+                aqua = AppKit.NSAppearance.appearanceNamed_(AppKit.NSAppearanceNameAqua)
+                for w in AppKit.NSApplication.sharedApplication().windows():
+                    w.setAppearance_(aqua)
+
+        applier = _AppearanceApplier.alloc().init()
+        applier.performSelectorOnMainThread_withObject_waitUntilDone_("apply:", None, False)
+    except Exception:
+        pass
 
 
 if __name__ == "__main__":
