@@ -265,7 +265,7 @@ class VoiceInterface:
                     print(f"[OK] Wake word detected: '{text}'")
                     return True
 
-        except sr.WaitTimeoutError, sr.UnknownValueError, sr.RequestError, Exception:
+        except (sr.WaitTimeoutError, sr.UnknownValueError, sr.RequestError, Exception):
             return False
 
         return False
@@ -548,16 +548,18 @@ class GeminiInterface:
 
     def __init__(self, api_key: str):
         self.client = genai.Client(api_key=api_key)
-        self.model = "gemini-robotics-er-1.6-preview"
+        self.model = "gemini-3.5-flash-lite"
 
     def interpret_command(self, user_input: str) -> Dict[str, Any]:
         """Interpret user input and extract robot commands"""
         try:
             prompt = f"{SYSTEM_PROMPT}\n\nUser: {user_input}\n\nRespond with JSON only:"
 
-            response = self.client.models.generate_content(
-                model=self.model, contents=[prompt]
-            )
+            # Fresh chat per call keeps requests stateless; chats.send_message
+            # is the supported path (models.generate_content emits an AFC
+            # deprecation warning in the SDK).
+            chat = self.client.chats.create(model=self.model)
+            response = chat.send_message(prompt)
             text = response.text.strip()
 
             # Strip markdown code blocks if present

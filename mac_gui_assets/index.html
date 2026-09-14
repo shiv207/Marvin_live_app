@@ -291,40 +291,54 @@
   .thinking span:nth-child(3) { animation-delay: 0.3s; }
   @keyframes think { 0%, 60%, 100% { transform: translateY(0); opacity: 0.35; } 30% { transform: translateY(-3px); opacity: 1; } }
 
-  /* ---------- composer: brushed-metal dock with an inset "screen" ---------- */
+  /* ---------- composer: genuine liquid glass, not brushed metal ----------
+     Real translucency (backdrop-filter over the scrolled conversation
+     behind it, not an opaque metal fill), a bright rim highlight where
+     light catches the top edge of the glass, a cool tint pooling at the
+     bottom like refraction through real thickness, and a thin iridescent
+     edge (ice-blue to violet) instead of a flat hairline border. */
   .composer-dock {
     position: absolute;
     left: 0; right: 0; bottom: 0;
     display: flex;
     justify-content: center;
-    padding: 0 24px 20px;
+    padding: 0 24px 22px;
     pointer-events: none;
   }
   .composer {
     pointer-events: auto;
+    position: relative;
     width: 100%;
     max-width: 660px;
     display: flex;
     align-items: flex-end;
-    gap: 8px;
-    padding: 7px;
-    border-radius: 16px;
-    background:
-      repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.5) 0px, rgba(255, 255, 255, 0.5) 1px, rgba(0, 0, 0, 0.02) 1px, rgba(0, 0, 0, 0.02) 2px),
-      linear-gradient(180deg, var(--metal-0), var(--metal-2));
-    border: 1px solid var(--hairline-dk);
-    box-shadow: 0 14px 32px -16px rgba(20, 20, 30, 0.35), inset 0 1px 0 var(--hairline-lt);
+    gap: 6px;
+    padding: 8px;
+    border-radius: 24px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.58), rgba(255, 255, 255, 0.3) 55%, rgba(210, 222, 235, 0.28));
+    backdrop-filter: blur(34px) saturate(190%);
+    -webkit-backdrop-filter: blur(34px) saturate(190%);
+    box-shadow:
+      0 22px 48px -20px rgba(20, 30, 50, 0.35),
+      inset 0 1px 0 rgba(255, 255, 255, 0.95),
+      inset 0 -14px 22px -18px rgba(120, 150, 195, 0.4);
+  }
+  .composer::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: conic-gradient(from 210deg, rgba(150, 200, 255, 0.55), rgba(200, 175, 255, 0.4), rgba(150, 245, 220, 0.35), rgba(150, 200, 255, 0.55));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    opacity: 0.7;
+    pointer-events: none;
   }
 
-  .input-screen {
-    flex: 1;
-    background: linear-gradient(180deg, #eef1f3, #f9fafb 18%, #f9fafb);
-    border-radius: 11px;
-    box-shadow: inset 0 2px 5px rgba(20, 24, 30, 0.16), inset 0 0 0 1px rgba(20, 24, 30, 0.1);
-    padding: 2px 12px;
-  }
   #messageInput {
-    width: 100%;
+    flex: 1;
     resize: none;
     border: none;
     outline: none;
@@ -333,7 +347,7 @@
     font-family: var(--font-body);
     font-size: 14.5px;
     line-height: 1.45;
-    padding: 9px 0;
+    padding: 9px 6px 9px 10px;
     max-height: 132px;
     overflow-y: auto;
   }
@@ -345,12 +359,14 @@
     overflow: hidden;
     width: 34px; height: 34px;
     border-radius: 50%;
-    border: 1px solid rgba(0, 0, 0, 0.18);
+    border: 1px solid rgba(255, 255, 255, 0.6);
     display: flex; align-items: center; justify-content: center;
     cursor: pointer;
     color: var(--ink-soft);
-    background: linear-gradient(180deg, #f7f8fa 0%, var(--metal-2) 55%, var(--metal-3) 100%);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 -3px 4px -2px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.18);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.28));
+    backdrop-filter: blur(18px) saturate(180%);
+    -webkit-backdrop-filter: blur(18px) saturate(180%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 2px 8px -3px rgba(20, 30, 50, 0.3);
     transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
   .gel-btn:active { transform: scale(0.93); }
@@ -367,8 +383,8 @@
   }
 
   .mic-btn.listening {
-    background: linear-gradient(180deg, #ec5a6d, #b8283c);
-    border-color: rgba(0, 0, 0, 0.3);
+    background: linear-gradient(180deg, rgba(236, 90, 109, 0.65), rgba(184, 40, 60, 0.55));
+    border-color: rgba(255, 255, 255, 0.55);
     color: #fff;
     animation: mic-breathe 1.3s ease-in-out infinite;
   }
@@ -379,10 +395,10 @@
   }
 
   .send-btn.ready {
-    background: linear-gradient(180deg, var(--aqua) 0%, var(--aqua-deep) 100%);
-    border-color: rgba(0, 60, 110, 0.4);
+    background: linear-gradient(180deg, rgba(115, 190, 255, 0.68), rgba(70, 110, 255, 0.58));
+    border-color: rgba(255, 255, 255, 0.6);
     color: #fff;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 3px 10px -3px rgba(11, 111, 184, 0.65);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 6px 18px -6px rgba(76, 111, 255, 0.55);
   }
   .send-btn.ready::before { opacity: 1; }
   .send-btn:disabled { cursor: default; }
@@ -570,9 +586,7 @@
         <button class="gel-btn mic-btn" id="micBtn" title="Voice input (&#8984;M)">
           <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2z"/></svg>
         </button>
-        <div class="input-screen">
-          <textarea id="messageInput" rows="1" placeholder="Message Marvin" autocomplete="off" spellcheck="false"></textarea>
-        </div>
+        <textarea id="messageInput" rows="1" placeholder="Message Marvin" autocomplete="off" spellcheck="false"></textarea>
         <button class="gel-btn send-btn" id="sendBtn" title="Send (Return)" disabled>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg>
         </button>
